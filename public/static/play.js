@@ -79,7 +79,6 @@ const stage = $('stage');
 const table = $('table');
 const slots = $('slots');
 const fanViewport = $('fan-viewport');
-const fanLabelLayer = $('fan-label-layer');
 const transitLayer = $('transit-layer');
 let W = 0; let H = 0; let cx = 0; let cy = 0;
 
@@ -270,15 +269,10 @@ function layoutFanViewport() {
   const height = Math.max(0, Math.min(available, H * 0.70));
   fanViewport.style.top = `${top}px`;
   fanViewport.style.height = `${height}px`;
-  fanLabelLayer.style.top = `${top}px`;
-  fanLabelLayer.style.left = '12px';
-  fanLabelLayer.style.right = '12px';
-  fanLabelLayer.style.height = `${height}px`;
 }
 
 const FAN_PIVOT_Y = 0.86;
-const FAN_LABEL_HEIGHT = 16;
-const FAN_LABEL_GAP = 8;
+const FAN_TOP_CLEARANCE = 24;
 const FAN_MAX_T = 1.25;
 const FAN_TILT = 0.46;
 
@@ -286,13 +280,13 @@ function configureFanStrip() {
   const viewportWidth = fanViewport.clientWidth;
   const viewportHeight = Math.max(0, fanViewport.clientHeight - 6);
   if (!viewportWidth || !viewportHeight) return;
-  // 小窗口也为牌外数字留出空间；不靠把数字压回牌面来避免裁切。
+  // 保留现有牌扇的顶部留白与尺寸，牌号只在底部确认操作中显示。
   const aspect = 5 / 3;
   const pivotRatio = aspect * FAN_PIVOT_Y;
   const cornerRiseRatio = Math.hypot(0.5, pivotRatio) - pivotRatio;
   const heightRatio = aspect + 0.66 * FAN_MAX_T ** 2
     + 0.5 * Math.sin(FAN_MAX_T * FAN_TILT) + cornerRiseRatio;
-  const widthLimit = (viewportHeight - FAN_LABEL_HEIGHT - FAN_LABEL_GAP - 4) / heightRatio;
+  const widthLimit = (viewportHeight - FAN_TOP_CLEARANCE - 4) / heightRatio;
   const cardWidth = Math.min(clamp(W * 0.12, 60, 96), Math.max(24, widthLimit));
   const cardHeight = cardWidth * 5 / 3;
   const step = Math.max(20, cardWidth * 0.36);
@@ -309,7 +303,6 @@ function configureFanStrip() {
 function updateFanShape() {
   const g = S.fanGeometry;
   if (!g || S.stage !== 3) return;
-  const labels = fanLabelLayer.children;
   const remaining = Math.max(1, S.order.length - S.picks.length);
   const trackWidth = g.padding * 2 + g.cardWidth + g.step * (remaining - 1);
   table.style.width = `${trackWidth}px`;
@@ -319,24 +312,18 @@ function updateFanShape() {
   const halfSpan = Math.max(2, (g.viewportWidth / 2 + g.cardWidth / 2) / g.step);
   const pivotY = g.cardHeight * FAN_PIVOT_Y;
   const cornerRise = Math.hypot(g.cardWidth / 2, pivotY) - pivotY;
-  const minBaseY = FAN_LABEL_HEIGHT + FAN_LABEL_GAP + cornerRise + 2;
+  const minBaseY = FAN_TOP_CLEARANCE + cornerRise + 2;
   const maxBaseY = g.viewportHeight - g.cardHeight - g.arcDepth * FAN_MAX_T ** 2
     - g.cardWidth / 2 * Math.sin(FAN_MAX_T * FAN_TILT) - 2;
   const baseY = clamp((g.viewportHeight - g.cardHeight - g.arcDepth) / 2,
     minBaseY, Math.max(minBaseY, maxBaseY));
-  const offsetX = fanViewport.offsetLeft - fanLabelLayer.offsetLeft + fanViewport.clientLeft;
-  const offsetY = fanViewport.offsetTop - fanLabelLayer.offsetTop + fanViewport.clientTop;
-  const reflowing = fanViewport.classList.contains('is-reflowing');
-  const labelTargets = [];
   let visiblePosition = 0;
 
   for (let position = 0; position < S.order.length; position++) {
     const id = S.order[position];
     const el = S.els[id];
-    const label = labels[position];
     if (S.picks.includes(id)) {
       el.style.display = 'none';
-      if (label) label.style.display = 'none';
       continue;
     }
     el.style.display = 'block';
@@ -352,34 +339,7 @@ function updateFanShape() {
     el.style.top = '0px';
     el.style.zIndex = String(100 + visiblePosition);
     el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotation}rad)`;
-
-    if (label) {
-      // X/Y 都锚定旋转后牌片上边缘的中点，避免用最高角点造成数字斜向偏移。
-      const anchorX = centerX + pivotY * Math.sin(rotation) - scrollLeft + offsetX;
-      const anchorY = y + pivotY * (1 - Math.cos(rotation)) - FAN_LABEL_GAP + offsetY;
-      labelTargets.push({ el, label, x: anchorX, y: anchorY, z: 100 + visiblePosition });
-    }
     visiblePosition++;
-  }
-
-  // 只在补位过渡中读取可见卡牌的实际矩阵，避免数字提前跳到目标位置。
-  // 先完成卡牌写入，再集中读取，最后写数字，不逐张交替触发布局。
-  const layerRect = reflowing ? fanLabelLayer.getBoundingClientRect() : null;
-  if (layerRect) {
-    for (const target of labelTargets) {
-      if (target.x < -g.cardWidth * 2 || target.x > g.viewportWidth + g.cardWidth * 2) continue;
-      const rect = target.el.getBoundingClientRect();
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(target.el).transform);
-      target.x = rect.left + rect.width / 2 + g.cardHeight / 2 * matrix.b - layerRect.left;
-      target.y = rect.top + rect.height / 2 - g.cardHeight / 2 * matrix.d
-        - FAN_LABEL_GAP - layerRect.top;
-    }
-  }
-  for (const target of labelTargets) {
-    target.label.style.left = `${target.x}px`;
-    target.label.style.top = `${target.y}px`;
-    target.label.style.zIndex = String(target.z);
-    target.label.style.display = 'grid';
   }
 }
 
@@ -637,7 +597,6 @@ function renderFan() {
   fanViewport.appendChild(table);
   if (!alreadyRendered) {
     fanViewport.scrollLeft = 0;
-    fanLabelLayer.replaceChildren();
     S.order.forEach((id, position) => {
       const el = S.els[id];
       el.classList.remove('wheel', 'picked');
@@ -657,12 +616,6 @@ function renderFan() {
       el.dataset.position = String(position + 1).padStart(2, '0');
       el.setAttribute('aria-label', `第 ${position + 1} 张牌背，可在框内浏览后轻触选择`);
       table.appendChild(el);
-
-      const label = document.createElement('span');
-      label.className = 'fan-index';
-      label.dataset.cardId = String(id);
-      label.textContent = String(position + 1).padStart(2, '0');
-      fanLabelLayer.appendChild(label);
     });
   }
   configureFanStrip();
@@ -675,7 +628,6 @@ function clearFan() {
   fanViewport.scrollLeft = 0;
   table.style.removeProperty('width');
   table.style.removeProperty('height');
-  fanLabelLayer.replaceChildren();
   transitLayer.replaceChildren();
   S.gridDrag = null;
   S.gridMomentum = { x: 0, y: 0 };
@@ -1276,7 +1228,7 @@ window.__play = {
         left: viewportRect.left, right: viewportRect.right } : null,
       fanLayout: S.stage === 3 && table.classList.contains('card-fan-strip') ? 'overlap-strip' : null,
       fanRows: S.stage === 3 ? 1 : 0,
-      fanLabelCount: fanLabelLayer.querySelectorAll('.fan-index').length,
+      fanLabelCount: document.querySelectorAll('.fan-index').length,
       fanScrollLeft: fanViewport.scrollLeft,
       fanScrollWidth: fanViewport.scrollWidth,
       fanClientWidth: fanViewport.clientWidth,

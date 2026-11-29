@@ -231,7 +231,7 @@ async function init() {
     clearNotice: () => showNotice(''),
     afterReveal: () => generateReading(),
   };
-  await import(new URL('./play.js?v=20261129-cut-lever-v1', import.meta.url));
+  await import(new URL('./play.js?v=20261129-clean-fan-v2', import.meta.url));
   startTimer(session.remainingMs);
 }
 

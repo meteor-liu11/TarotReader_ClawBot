@@ -1162,17 +1162,6 @@ body[data-play-stage="1"] .play-stat { display: none; }
   pointer-events: none;
 }
 .play-page #stage[data-stage="2"] .cut-lever-wrap { display: block; }
-.play-page .cut-lever-cue {
-  position: absolute;
-  left: 50%;
-  color: var(--ink-3);
-  font-size: var(--fs-micro);
-  line-height: 1;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-.play-page .cut-lever-cue.less { top: 7px; }
-.play-page .cut-lever-cue.more { bottom: 7px; }
 .play-page #cut-lever {
   position: absolute;
   left: 50%;
@@ -1452,32 +1441,6 @@ body[data-play-stage="1"] .play-stat { display: none; }
   transition: transform .28s cubic-bezier(.2, .72, .24, 1);
 }
 .play-page #fan-viewport.is-dragging #table.card-fan-strip .tcard.fan-card { transition: none; }
-.play-page #fan-label-layer {
-  display: none;
-  position: absolute;
-  z-index: 11;
-  overflow: hidden;
-  border-radius: 14px;
-  pointer-events: none;
-}
-body.play-page[data-play-stage="3"] #fan-label-layer { display: block; }
-.play-page #fan-label-layer .fan-index {
-  position: absolute;
-  width: 18px;
-  height: 16px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #354238;
-  font: 700 var(--fs-micro)/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  box-shadow: none;
-  pointer-events: none;
-  transform: translate(-50%, -100%);
-}
 .play-page #fan-viewport:focus-visible { outline: 2px solid rgba(79, 101, 77, .48); outline-offset: 2px; }
 
 
