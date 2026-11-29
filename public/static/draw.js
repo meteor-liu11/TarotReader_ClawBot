@@ -42,19 +42,23 @@ let timerId = null;
 let readingStarted = false;
 
 function expandSessionPage() {
+  const shell = $('ritual-shell');
+  if (!shell || shell.classList.contains('session-result-ready')) return;
+  const stageHeight = $('stage')?.getBoundingClientRect().height ?? 0;
+  const shellHeight = shell.getBoundingClientRect().height;
+  // 必须在 notice/result/wallet 显示之前测量，防止把被提示挤小的高度固化。
+  shell.style.setProperty('--session-stage-offset', `${Math.max(0, shellHeight - stageHeight)}px`);
   document.body.classList.add('session-result-ready');
-  $('ritual-shell')?.classList.add('session-result-ready');
+  shell.classList.add('session-result-ready');
 }
 
 function showNotice(message, kind = '') {
   const el = $('notice');
   if (!el) return;
+  if (document.body.dataset.playStage === '3' && message) expandSessionPage();
   el.textContent = message;
   el.className = `session-notice${kind ? ` ${kind}` : ''}`;
   el.hidden = !message;
-  if (document.body.dataset.playStage === '3' && message) {
-    expandSessionPage();
-  }
 }
 
 function startTimer(remainingMs) {
@@ -104,11 +108,11 @@ async function pollDelivery(readingId) {
 async function generateReading() {
   if (readingStarted) return;
   readingStarted = true;
+  expandSessionPage();
   $('result').classList.remove('hidden');
   $('status-line').innerHTML = '<span class="spinner"></span><span>牌已抽好，正在整理解读并发回微信。你可以返回微信查看。</span>';
   $('btn-return-wechat').hidden = true;
   $('btn-retry-reading').hidden = true;
-  expandSessionPage();
 
   let res;
   try {
@@ -221,8 +225,8 @@ async function init() {
         body: JSON.stringify({ picks }),
       });
       if (result.status === 402) {
-        $('wallet').classList.remove('hidden');
         expandSessionPage();
+        $('wallet').classList.remove('hidden');
         await loadWallet();
       }
       return result;
@@ -231,7 +235,7 @@ async function init() {
     clearNotice: () => showNotice(''),
     afterReveal: () => generateReading(),
   };
-  await import(new URL('./play.js?v=20261129-clean-fan-v2', import.meta.url));
+  await import(new URL('./play.js?v=20261129-slot-anchor-v3', import.meta.url));
   startTimer(session.remainingMs);
 }
 

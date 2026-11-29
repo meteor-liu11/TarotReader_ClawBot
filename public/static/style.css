@@ -687,22 +687,19 @@ body[data-play-stage="3"] #fan-viewport { display: block; }
 .play-page #fan-viewport::-webkit-scrollbar { width: 7px; height: 7px; }
 .play-page #fan-viewport::-webkit-scrollbar-thumb { background: rgba(79, 101, 77, .32); border-radius: 8px; }
 .play-page #fan-viewport:active { cursor: grabbing; }
-.play-page #slots[data-count="7"],
-.play-page #slots[data-count="10"] {
+.play-page #slots:not([data-rows="1"]) {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   max-width: 360px;
-  gap: 4px 8px;
+  gap: 24px 8px;
 }
-.play-page #slots[data-count="7"] .draw-slot,
-.play-page #slots[data-count="10"] .draw-slot {
+.play-page #slots:not([data-rows="1"]) .draw-slot {
   width: 100%;
   max-width: 60px;
 }
-.play-page #slots[data-count="7"] .draw-slot-label,
-.play-page #slots[data-count="10"] .draw-slot-label {
+.play-page #slots:not([data-rows="1"]) .draw-slot-label {
   margin-top: 2px;
   min-height: 2.5em;
-  font-size: clamp(8px, 1vw, 10px);
+  font-size: var(--fs-micro);
 }
 .play-page #transit-layer {
   position: absolute;
@@ -928,6 +925,19 @@ body[data-play-stage="3"] .play-float { display: none; }
 }
 .play-actions button { min-width: 132px; padding: 14px 22px; }
 .play-actions button[hidden] { display: none; }
+/* 起牌时为一行按钮保留高度：上下 padding + 按钮 padding/border + 行高。 */
+body[data-play-stage="3"] .play-actions {
+  font-size: var(--fs-small);
+  min-height: calc(60px + 1.5em + var(--sab));
+}
+body[data-play-stage="3"] .play-actions button {
+  min-width: 0;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* 只有屏幕不足以容纳牌库与整组牌位时才产生纵向滚动。 */
+body[data-play-stage="3"],
+body[data-play-stage="3"] .session-page { overflow-y: auto; }
 .play-stat {
   flex: 1;
   text-align: center;
@@ -1322,13 +1332,20 @@ body[data-play-stage="1"] .play-stat { display: none; }
   font: 700 15px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.play-page .draw-slot.filled .draw-slot-card { opacity: .18; }
+.play-page .draw-slot.filled .draw-slot-card {
+  opacity: 1;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.play-page .draw-slot.filled .draw-slot-card > .slot-number { visibility: hidden; }
 
 /* 落位牌始终先显示同一张绿底白草牌背；揭示时所有 inner 同帧翻转。 */
 .play-page .ritual-picked {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: -1px; /* 覆盖目标框的 1px 边框；尺寸随该牌位自然变化。 */
+  margin: 0;
   perspective: 900px;
   pointer-events: none;
   transform-style: preserve-3d;
@@ -1484,8 +1501,8 @@ body[data-play-stage="1"] .play-stat { display: none; }
 }
 .play-page.session-page.session-result-ready .play-stage {
   flex: none;
-  height: min(74dvh, 780px);
-  min-height: 500px;
+  /* 展开前测得的非舞台高度不变；旋转或地址栏变化仍跟随当前视口。 */
+  height: calc(100dvh - var(--session-stage-offset, 0px));
 }
 .session-page #result,
 .session-page #wallet {
@@ -1502,7 +1519,6 @@ body[data-play-stage="1"] .play-stat { display: none; }
   .session-page .play-top { padding-left: 14px; padding-right: 14px; gap: 8px; }
   .session-info { max-width: 45%; }
   .session-meta { max-width: 100%; }
-  .play-page.session-page.session-result-ready .play-stage { min-height: 460px; }
 }
 
 .session-page[hidden] { display: none !important; }

@@ -262,10 +262,16 @@ function stackTarget(i) {
 // ══ 阶段 3：固定窗口内的重叠牌扇，窗口只展示当前牌段 ═══════
 function layoutFanViewport() {
   if (S.stage !== 3) return;
+  const top = 12;
+  const gap = 36; // 牌位上方的次序号占 24px，再留 12px 间隔。
+  const bottom = parseFloat(getComputedStyle(slots).bottom) || 0;
+  // 按实际牌位区高度预留空间；矮屏可滚动，不裁掉多行牌位。
+  const minHeight = `${Math.ceil(top + 112 + gap + slots.offsetHeight + bottom)}px`;
+  if (stage.style.minHeight !== minHeight) stage.style.minHeight = minHeight;
+  measure();
   const stageRect = stage.getBoundingClientRect();
   const slotsTop = slots.getBoundingClientRect().top - stageRect.top;
-  const top = 12;
-  const available = slotsTop - top - 12;
+  const available = slotsTop - top - gap;
   const height = Math.max(0, Math.min(available, H * 0.70));
   fanViewport.style.top = `${top}px`;
   fanViewport.style.height = `${height}px`;
@@ -581,6 +587,7 @@ function slotPos(k) {
 
 function renderSlots() {
   slots.dataset.count = String(S.spread.n);
+  slots.dataset.rows = String(Math.ceil(S.spread.n / 5));
   slots.style.setProperty('--slot-columns', String(Math.min(S.spread.n, 5)));
   slots.innerHTML = S.spread.dims.map((label, i) => `
     <div class="draw-slot" data-slot-index="${i}">
@@ -622,6 +629,7 @@ function renderFan() {
 }
 
 function clearFan() {
+  stage.style.removeProperty('min-height');
   table.classList.remove('card-grid', 'card-ring', 'card-fan', 'card-grid-scroll', 'card-fan-strip');
   if (table.parentElement !== stage) stage.insertBefore(table, fanViewport.nextSibling);
   fanViewport.scrollTop = 0;
@@ -757,6 +765,20 @@ function cancelPendingPick() {
   updateUI();
 }
 
+// 飞行层只保存正在飞行的克隆；目标始终取当前牌位，而非起飞快照。
+function retargetFlyingCards() {
+  const sr = stage.getBoundingClientRect();
+  for (const clone of transitLayer.querySelectorAll('.tcard.clone[data-slot-index]')) {
+    const slot = slots.querySelector(`[data-slot-index="${clone.dataset.slotIndex}"] .draw-slot-card`);
+    if (!slot) continue;
+    const r = slot.getBoundingClientRect();
+    const x = r.left - sr.left + r.width / 2;
+    const y = r.top - sr.top + r.height / 2;
+    const scale = Math.min(r.width / clone.offsetWidth, r.height / clone.offsetHeight);
+    clone.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(0rad) scale(${scale})`;
+  }
+}
+
 function pickCard(i) {
   if (S.pendingPick !== i) return;
   if (S.picks.length >= S.spread.n) return;
@@ -773,16 +795,10 @@ function pickCard(i) {
   S.pendingPick = null;
   sourceEl.classList.remove('is-pending');
   const sr = stage.getBoundingClientRect();
-  const slotRect = slot.getBoundingClientRect();
   const from = {
     x: sourceRect.left - sr.left + sourceRect.width / 2,
     y: sourceRect.top - sr.top + sourceRect.height / 2,
   };
-  const to = {
-    x: slotRect.left - sr.left + slotRect.width / 2,
-    y: slotRect.top - sr.top + slotRect.height / 2,
-  };
-  const targetScale = Math.min(slotRect.width / sourceW, slotRect.height / sourceH);
   S.picks.push(i);
   S.pickIndexes.push(pickIndex);
   fanViewport.classList.add('is-reflowing');
@@ -807,28 +823,25 @@ function pickCard(i) {
   transitLayer.appendChild(clone);
 
   requestAnimationFrame(() => {
+    if (!clone.isConnected) return;
     clone.style.transition = 'transform .66s cubic-bezier(.17,.67,.25,1)';
-    clone.style.transform =
-      `translate3d(${to.x}px, ${to.y}px, 0) rotate(0rad) scale(${targetScale})`;
+    clone.dataset.slotIndex = String(k);
+    retargetFlyingCards();
   });
 
   setTimeout(() => {
     clone.remove();
+    if (S.stage !== 3 || !slot.isConnected || S.picks[k] !== i) return;
     const seat = document.createElement('div');
-    seat.className = 'ritual-picked clone';
+    seat.className = 'ritual-picked';
     seat.dataset.cardId = String(i);
     seat.dataset.pickIndex = String(k + 1);
-    seat.style.width = `${sourceW * targetScale}px`;
-    seat.style.height = `${sourceH * targetScale}px`;
-    seat.style.marginLeft = `${-sourceW * targetScale / 2}px`;
-    seat.style.marginTop = `${-sourceH * targetScale / 2}px`;
-    seat.style.transform = `translate3d(${to.x}px, ${to.y}px, 0)`;
-    seat.style.zIndex = String(250 + k);
     seat.innerHTML = `<div class="ritual-picked-inner">
       <div class="ritual-picked-back"></div>
       <div class="ritual-picked-front"><img alt=""><span class="ritual-picked-name"></span></div>
     </div><span class="ritual-picked-index">${k + 1}</span>`;
-    transitLayer.appendChild(seat);
+    // 落位后由目标容器决定位置与尺寸，按钮、提示或 resize 都不会留下旧坐标。
+    slot.appendChild(seat);
     S.pickedSeats[k] = seat;
     markSlot(k);
     revealPickedCards();
@@ -1257,7 +1270,10 @@ window.__play = {
 new ResizeObserver(() => {
   measure();
   if (S.stage <= 1) makeScatter();
-  else if (S.stage === 3) renderFan();
+  else if (S.stage === 3) {
+    renderFan();
+    retargetFlyingCards();
+  }
 }).observe(stage);
 measure();
 stage.dataset.stage = String(S.stage);
