@@ -1149,44 +1149,78 @@ body[data-play-stage="1"] .play-stat { display: none; }
   outline-color: rgba(79, 101, 77, .82);
 }
 
-/* 切牌五档标记与实际牌堆高度/五个命中区对应；不拦截点击。 */
-.play-page .cut-guides {
+/* 单一连续切牌杠杆：无离散档位数字，纵向范围覆盖牌堆的实际高度。 */
+.play-page .cut-lever-wrap {
   display: none;
   position: absolute;
   z-index: 220;
-  left: calc(50% + 32px);
-  top: calc(50% - 107px);
+  left: calc(50% + 61px);
+  top: calc(50% - 33.5px);
+  width: 42px;
   height: 153px;
-  flex-direction: column;
-  justify-content: space-around;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.play-page #stage[data-stage="2"] .cut-guides { display: flex; }
-.play-page .cut-guides i {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 18px;
-  border: 1px solid rgba(113, 131, 109, .28);
-  border-radius: 999px;
-  background: rgba(251, 250, 244, .94);
+.play-page #stage[data-stage="2"] .cut-lever-wrap { display: block; }
+.play-page .cut-lever-cue {
+  position: absolute;
+  left: 50%;
   color: var(--ink-3);
-  box-shadow: 0 1px 4px rgba(53, 66, 56, .12);
-  font: 600 8px/1 var(--font-mono);
-  font-style: normal;
-  transition: width .16s, color .16s, border-color .16s, background .16s, box-shadow .16s;
+  font-size: var(--fs-micro);
+  line-height: 1;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
-.play-page .cut-guides i::after { content: attr(data-count); }
-.play-page #stage[data-cut-band="0"] .cut-guides i:nth-child(1),
-.play-page #stage[data-cut-band="1"] .cut-guides i:nth-child(2),
-.play-page #stage[data-cut-band="2"] .cut-guides i:nth-child(3),
-.play-page #stage[data-cut-band="3"] .cut-guides i:nth-child(4),
-.play-page #stage[data-cut-band="4"] .cut-guides i:nth-child(5) {
-  width: 28px;
-  color: #fbfaf4;
-  border-color: #4f654d;
+.play-page .cut-lever-cue.less { top: 7px; }
+.play-page .cut-lever-cue.more { bottom: 7px; }
+.play-page #cut-lever {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 153px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: ns-resize;
+  pointer-events: auto;
+  touch-action: none;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center;
+}
+.play-page #cut-lever:focus-visible { outline: 2px solid rgba(79, 101, 77, .5); outline-offset: 4px; }
+.play-page #cut-lever::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #71836d, rgba(113, 131, 109, .25));
+}
+.play-page #cut-lever::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #71836d, rgba(113, 131, 109, .25));
+}
+.play-page #cut-lever::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border: 2px solid #fbfaf4;
+  border-radius: 50%;
   background: #4f654d;
-  box-shadow: 0 0 0 3px rgba(113, 131, 109, .16), 0 2px 6px rgba(53, 66, 56, .18);
+  box-shadow: 0 1px 5px rgba(53, 66, 56, .3), 0 0 0 2px rgba(79, 101, 77, .2);
+  appearance: none;
+  -webkit-appearance: none;
+}
+.play-page #cut-lever::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fbfaf4;
+  border-radius: 50%;
+  background: #4f654d;
+  box-shadow: 0 1px 5px rgba(53, 66, 56, .3), 0 0 0 2px rgba(79, 101, 77, .2);
 }
 
 .play-page .sheet-backdrop { background: rgba(53, 66, 56, .26); }
@@ -1206,7 +1240,7 @@ body[data-play-stage="1"] .play-stat { display: none; }
   .play-page .sheet,
   .play-page .sheet-backdrop,
   .play-page .spread-opt,
-  .play-page .cut-guides i {
+  .play-page #cut-lever {
     transition-duration: .01ms !important;
   }
 }

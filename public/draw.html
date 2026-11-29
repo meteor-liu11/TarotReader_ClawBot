@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f654d">
 <title>塔罗 · ClawBot 抽卡仪式</title>
-<link rel="stylesheet" href="/static/style.css?v=20261115-cut-motion-v1">
+<link rel="stylesheet" href="/static/style.css?v=20261129-cut-lever-v1">
 </head>
 <body class="play-page">
 
@@ -31,7 +31,12 @@
     <div id="slots"></div>
     <div id="table"></div>
     <div id="transit-layer" aria-hidden="true"></div>
-    <div class="cut-guides" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="cut-lever-wrap">
+      <span class="cut-lever-cue less" aria-hidden="true">少</span>
+      <input id="cut-lever" type="range" min="1" max="77" step="1" value="39"
+        aria-label="切牌份量；上端较少，下端较多" aria-valuetext="切牌份量">
+      <span class="cut-lever-cue more" aria-hidden="true">多</span>
+    </div>
     <div class="play-float top" id="float-top"></div>
     <div class="play-float bottom" id="float-bottom"></div>
   </main>
@@ -67,6 +72,6 @@
   </section>
 </div>
 
-<script type="module" src="/static/draw.js?v=20261115-cut-motion-v1"></script>
+<script type="module" src="/static/draw.js?v=20261129-cut-lever-v1"></script>
 </body>
 </html>

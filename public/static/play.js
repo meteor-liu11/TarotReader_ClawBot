@@ -5,7 +5,7 @@
    软件模糊，一秒都撑不住。CSS 的 box-shadow + translate3d 走合成器，
    这才是「丝滑」的来源。
 
-   0 选牌阵 → 1 长按拖拽洗牌 → 2 五档厚度切牌 → 3 固定窗口内拖动牌扇选牌、抽齐后统一翻面
+   0 选牌阵 → 1 长按拖拽洗牌 → 2 连续杠杆切牌 → 3 固定窗口内拖动牌扇选牌、抽齐后统一翻面
    ══════════════════════════════════════════════════════════ */
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +30,9 @@ const TOTAL = 78;
 const W_SOFT = 10;      // 归位弹簧角频率
 const W_FIRM = 20;      // 拖拽中
 const ZETA = 1.0;       // 临界阻尼，不振荡
-const CUT_MOVES = [12, 24, 39, 54, 66]; // 五档：薄、偏薄、一半、偏厚、厚
+const CUT_MIN = 1;
+const CUT_MAX = TOTAL - 1;
+const DEFAULT_CUT = 39;
 
 const SPREADS = [
   { id: 'single', name: '单张指引', n: 1, dims: ['此刻的指引'], tag: '快速' },
@@ -52,6 +54,7 @@ const S = {
   stir: 0,
   shuffleDurationMs: 0,
   cuts: 0,
+  cutSelection: DEFAULT_CUT,
   cutAt: [],
   cutAnim: null,
   cutMotionLast: null,
@@ -84,8 +87,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ease = (t, a, b) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 function cutMotionProfile(moveCount) {
-  const min = CUT_MOVES[0];
-  const max = CUT_MOVES[CUT_MOVES.length - 1];
+  const min = CUT_MIN;
+  const max = CUT_MAX;
   const ratio = max > min ? clamp((moveCount - min) / (max - min), 0, 1) : 0;
   return {
     moveCount,
@@ -95,10 +98,6 @@ function cutMotionProfile(moveCount) {
     durationMs: Math.round(520 + ratio * 200),
   };
 }
-
-document.querySelectorAll('.cut-guides i').forEach((guide, index) => {
-  if (CUT_MOVES[index] !== undefined) guide.dataset.count = String(CUT_MOVES[index]);
-});
 
 // ══ 建牌 ══════════════════════════════════════════════════
 for (let i = 0; i < TOTAL; i++) {
@@ -235,10 +234,10 @@ function cutLayer(i) {
 }
 
 function cutTarget(i) {
-  const { t, moveCount, travelFraction, liftPx, oldOrder } = S.cutAnim;
+  const { t, split, travelFraction, liftPx, oldOrder } = S.cutAnim;
   const oldIdx = oldOrder.indexOf(i);
   const layer = cutLayer(i);
-  const wasUpper = oldIdx >= moveCount;
+  const wasUpper = oldIdx >= split;
   const opening = ease(t, 0.04, 0.30);
   const closing = ease(t, 0.67, 0.98);
   const apart = opening * (1 - closing);
@@ -355,10 +354,9 @@ function updateFanShape() {
     el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rotation}rad)`;
 
     if (label) {
-      // X 对准旋转后的牌顶中点，Y 放在整张牌最高边缘之上。
+      // X/Y 都锚定旋转后牌片上边缘的中点，避免用最高角点造成数字斜向偏移。
       const anchorX = centerX + pivotY * Math.sin(rotation) - scrollLeft + offsetX;
-      const anchorY = y + pivotY * (1 - Math.cos(rotation))
-        - g.cardWidth / 2 * Math.abs(Math.sin(rotation)) - FAN_LABEL_GAP + offsetY;
+      const anchorY = y + pivotY * (1 - Math.cos(rotation)) - FAN_LABEL_GAP + offsetY;
       labelTargets.push({ el, label, x: anchorX, y: anchorY, z: 100 + visiblePosition });
     }
     visiblePosition++;
@@ -373,7 +371,8 @@ function updateFanShape() {
       const rect = target.el.getBoundingClientRect();
       const matrix = new DOMMatrixReadOnly(getComputedStyle(target.el).transform);
       target.x = rect.left + rect.width / 2 + g.cardHeight / 2 * matrix.b - layerRect.left;
-      target.y = rect.top - FAN_LABEL_GAP - layerRect.top;
+      target.y = rect.top + rect.height / 2 - g.cardHeight / 2 * matrix.d
+        - FAN_LABEL_GAP - layerRect.top;
     }
   }
   for (const target of labelTargets) {
@@ -432,11 +431,9 @@ function frame(now) {
     if (S.cutAnim) {
       S.cutAnim.t += dt * 1000 / S.cutAnim.durationMs;
       if (S.cutAnim.t >= 1) {
-        const moveCount = S.cutAnim.moveCount;
         S.order = S.cutAnim.newOrder;
         S.cutAnim = null;
-        delete stage.dataset.cutBand;
-        $('spread-desc').textContent = `已将下方 ${moveCount} 张翻到上面`;
+        $('spread-desc').textContent = '切牌完成，可以继续';
         updateUI();
       }
     }
@@ -482,6 +479,7 @@ function onDown(e) {
     return;
   }
   if (S.stage === 2) {
+    if (e.target.closest?.('#cut-lever')) return;
     try { stage.setPointerCapture?.(e.pointerId); } catch { /* 窗口兜底 */ }
     doCut(p);
     return;
@@ -895,14 +893,13 @@ function doCut(p) {
   const stackTop = cy - (TOTAL - 1) * STACK_STEP - 52;
   const stackHeight = (TOTAL - 1) * STACK_STEP + 98;
   if (Math.abs(p.x - cx) > 80 || p.y < stackTop - 12 || p.y > stackTop + stackHeight + 12) return;
-  const band = clamp(Math.floor((p.y - stackTop) / (stackHeight / CUT_MOVES.length)), 0, CUT_MOVES.length - 1);
-  stage.dataset.cutBand = String(band);
-  const moveCount = CUT_MOVES[band];
+  const moveCount = clamp(Math.round(Number(S.cutSelection) || DEFAULT_CUT), CUT_MIN, CUT_MAX);
   const motion = cutMotionProfile(moveCount);
   const split = TOTAL - moveCount;
   const oldOrder = [...S.order];
-  const upper = oldOrder.slice(moveCount);
-  const lower = oldOrder.slice(0, moveCount);
+  // S.order 从牌堆底部排到顶部；将顶部选定的 N 张切下，剩余下摞上移。
+  const topPile = oldOrder.slice(split);
+  const lowerPile = oldOrder.slice(0, split);
   S.cutAt.push(moveCount);
   S.cuts++;
   if (S.deckBuilt) {
@@ -911,10 +908,22 @@ function doCut(p) {
   }
   // 厚度决定真实切牌数量，也按比例决定分离距离、抬升量和动画时长。
   S.cutMotionLast = { ...motion };
-  S.cutAnim = { t: 0, split, oldOrder, newOrder: [...upper, ...lower], ...motion };
-  $('spread-desc').textContent = `正在将下方 ${moveCount} 张翻到上面…`;
+  S.cutAnim = { t: 0, split, oldOrder, newOrder: [...topPile, ...lowerPile], ...motion };
+  $('spread-desc').textContent = '正在切牌…';
   updateUI();
 }
+
+const cutLever = $('cut-lever');
+function updateCutSelection(value) {
+  const count = clamp(Math.round(Number(value) || DEFAULT_CUT), CUT_MIN, CUT_MAX);
+  S.cutSelection = count;
+  if (cutLever) {
+    cutLever.value = String(count);
+    cutLever.setAttribute('aria-valuetext', `切取牌堆顶部 ${count} 张`);
+  }
+  return count;
+}
+cutLever?.addEventListener('input', () => updateCutSelection(cutLever.value));
 
 // ══ 手势 → 牌序 ══════════════════════════════════════════
 function hashSeed(str) {
@@ -971,7 +980,6 @@ function buildDeck() {
 function gotoStage(n) {
   S.stage = n;
   stage.dataset.stage = String(n);
-  delete stage.dataset.cutBand;
   document.body.dataset.playStage = String(n);
   table.querySelectorAll('.clone').forEach((c) => c.remove());
   for (const el of S.els) {
@@ -990,6 +998,11 @@ function gotoStage(n) {
 
 function resetGesture() {
   S.stir = 0; S.cuts = 0; S.cutAt = []; S.picks = [];
+  S.cutSelection = DEFAULT_CUT;
+  if (cutLever) {
+    cutLever.value = String(DEFAULT_CUT);
+    cutLever.setAttribute('aria-valuetext', `切取牌堆顶部 ${DEFAULT_CUT} 张`);
+  }
   S.shuffleDurationMs = 0; S.shuffleSubmitting = false; S.pickIndexes = [];
   S.drawError = false;
   S.pendingPick = null;
@@ -1055,7 +1068,7 @@ $('btn-main').addEventListener('click', async () => {
     S.deckBuilt.initialDeck = [...S.deckBuilt.deck];
     S.order = [...S.deckBuilt.deck];
     gotoStage(2);
-    $('spread-desc').textContent = `点牌堆不同高度选 ${CUT_MOVES.join(' / ')} 张`;
+    $('spread-desc').textContent = '拖动杠杆选择份量，再轻触牌堆切牌';
     $('float-top').textContent = '';
     $('float-bottom').textContent = '';
   } else if (S.stage === 2) {
@@ -1128,7 +1141,7 @@ function updateUI() {
     $('stat').textContent = '';
     btn.disabled = S.cuts < 1 || Boolean(S.cutAnim) || S.shuffleSubmitting;
     btn.textContent = S.shuffleSubmitting ? '正在连接 ClawBot…'
-      : S.cutAnim ? '切牌中…' : S.cuts ? '切好了，去起牌' : '点一下切牌';
+      : S.cutAnim ? '切牌中…' : S.cuts ? '切好了，去起牌' : '轻触牌堆切牌';
     return;
   }
   const done = S.revealed;
@@ -1242,16 +1255,18 @@ window.__play = {
     return {
       stage: S.stage, stir: Math.round(S.stir), cuts: S.cuts,
       fanVelocity: Number(Math.abs(S.gridMomentum.x).toFixed(2)), revealed: S.revealed,
-      seatCount: S.pickedSeats.filter(Boolean).length, cutAt: [...S.cutAt], cutChoices: [...CUT_MOVES],
+      seatCount: S.pickedSeats.filter(Boolean).length, cutAt: [...S.cutAt],
+      cutSelection: S.cutSelection, cutRange: { min: CUT_MIN, max: CUT_MAX },
       cutMotion: S.cutAnim ? {
         moveCount: S.cutAnim.moveCount,
+        split: S.cutAnim.split,
         progress: Number(S.cutAnim.t.toFixed(3)),
         travelFraction: S.cutAnim.travelFraction,
         liftPx: S.cutAnim.liftPx,
         durationMs: S.cutAnim.durationMs,
       } : null,
       lastCutMotion: S.cutMotionLast ? { ...S.cutMotionLast } : null,
-      cutProfiles: CUT_MOVES.map(cutMotionProfile),
+      cutMotionProfile: cutMotionProfile(S.cutSelection),
       visibleCards: live.length,
       fanCards: table.querySelectorAll('.tcard.fan-card:not(.clone)').length,
       picks: [...S.picks], pickIndexes: [...S.pickIndexes], pendingPick: S.pendingPick,
