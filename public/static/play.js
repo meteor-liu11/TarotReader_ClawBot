@@ -735,8 +735,8 @@ async function revealPickedCards() {
   });
   await Promise.all(imageLoads);
 
-  requestAnimationFrame(() => {
-    if (S.stage !== 3 || S.picks.length < S.spread.n) return;
+  const finishReveal = () => {
+    if (S.stage !== 3 || S.picks.length < S.spread.n || S.revealed) return;
     S.pickedSeats.forEach((seat) => seat.classList.add('is-revealed'));
     S.revealed = true;
     $('spread-desc').textContent = '牌阵已完整揭晓';
@@ -747,7 +747,10 @@ async function revealPickedCards() {
         clawbot.showNotice?.(error.message ?? '解读生成失败，请重试。', 'red');
       });
     }
-  });
+  };
+  requestAnimationFrame(finishReveal);
+  // 个别 WebView 在后台/切页时会暂停 rAF；加一个兜底，确保翻牌和回调一定执行。
+  setTimeout(finishReveal, 400);
 }
 
 function setPendingPick(i) {

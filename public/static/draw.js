@@ -241,7 +241,7 @@ async function init() {
     clearNotice: () => showNotice(''),
     afterReveal: () => generateReading(),
   };
-  await import(new URL('./play.js?v=20261202-ngrok-v2', import.meta.url));
+  await import(new URL('./play.js?v=20261203-reveal-v1', import.meta.url));
   startTimer(session.remainingMs);
 }
 
