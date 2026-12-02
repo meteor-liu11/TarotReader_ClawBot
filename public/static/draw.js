@@ -19,9 +19,9 @@ function configureApiBase() {
   try { url = new URL(configured); } catch { return '抽卡链接中的服务地址无效，请回微信重新获取新链接。'; }
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   const pagesHost = location.hostname.endsWith('.github.io');
-  const quickTunnel = url.protocol === 'https:'
-    && url.hostname.endsWith('.trycloudflare.com') && !url.port;
-  if ((pagesHost ? !quickTunnel : (!local && !quickTunnel && url.origin !== location.origin))
+  const publicHttpsApi = url.protocol === 'https:'
+    && !local && !url.port && !url.username && !url.password && !url.search && !url.hash && url.pathname === '/';
+  if ((pagesHost ? !publicHttpsApi : (!local && !publicHttpsApi && url.origin !== location.origin))
       || (local && pagesHost) || url.username || url.password
       || url.search || url.hash || url.pathname !== '/') {
     return '抽卡链接中的服务地址不安全或格式不正确。';
@@ -235,7 +235,7 @@ async function init() {
     clearNotice: () => showNotice(''),
     afterReveal: () => generateReading(),
   };
-  await import(new URL('./play.js?v=20261129-slot-anchor-v3', import.meta.url));
+  await import(new URL('./play.js?v=20261202-ngrok-v1', import.meta.url));
   startTimer(session.remainingMs);
 }
 
