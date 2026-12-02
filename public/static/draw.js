@@ -31,8 +31,14 @@ function configureApiBase() {
   return '';
 }
 
-const api = async (path, opts) => {
-  const res = await fetch(new URL(path.replace(/^\/+/, ''), `${apiBase}/`), opts);
+const api = async (path, opts = {}) => {
+  const res = await fetch(new URL(path.replace(/^\/+/, ''), `${apiBase}/`), {
+    ...opts,
+    headers: {
+      'ngrok-skip-browser-warning': 'true',
+      ...(opts.headers ?? {}),
+    },
+  });
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
 };
@@ -235,7 +241,7 @@ async function init() {
     clearNotice: () => showNotice(''),
     afterReveal: () => generateReading(),
   };
-  await import(new URL('./play.js?v=20261202-ngrok-v1', import.meta.url));
+  await import(new URL('./play.js?v=20261202-ngrok-v2', import.meta.url));
   startTimer(session.remainingMs);
 }
 
