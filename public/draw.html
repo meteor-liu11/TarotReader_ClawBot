@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f654d">
 <title>塔罗 · ClawBot 抽卡仪式</title>
-<link rel="stylesheet" href="/static/style.css?v=20261203-reveal-v1">
+<link rel="stylesheet" href="/static/style.css?v=20261203-nopoints-v1">
 </head>
 <body class="play-page">
 
@@ -52,23 +52,8 @@
     <button class="ghost" id="btn-retry-reading" type="button" hidden>重试发送解读</button>
   </section>
 
-  <section class="panel mt hidden" id="wallet">
-    <div class="panel-head">
-      <span>我的点数</span>
-      <span class="badge gold" id="credits">0</span>
-    </div>
-    <div class="panel-body">
-      <div class="row">
-        <input id="code" placeholder="输入兑换码" autocomplete="off" style="flex:1;min-width:150px">
-        <button id="btn-redeem" type="button">兑换</button>
-        <button class="ghost" id="btn-history" type="button">历史记录</button>
-      </div>
-      <div id="wallet-msg" class="t-small ink-2 mt"></div>
-      <div id="history" class="mt"></div>
-    </div>
-  </section>
 </div>
 
-<script type="module" src="/static/draw.js?v=20261203-reveal-v1"></script>
+<script type="module" src="/static/draw.js?v=20261203-nopoints-v1"></script>
 </body>
 </html>

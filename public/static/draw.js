@@ -140,7 +140,6 @@ async function generateReading() {
   clearInterval(timerId);
   $('timer').textContent = '已完成';
   $('btn-return-wechat').hidden = false;
-  $('wallet').classList.add('hidden');
 
   if (data.gatewayMode === 'mock') {
     $('status-line').innerHTML = '<span class="badge gold">本地 mock 模式</span><span class="t-small ink-3">当前环境不会真实投递；正式会话会把解读发回微信。</span>';
@@ -161,42 +160,8 @@ function returnToWechat() {
   else showNotice('请使用微信左上角返回，回到本次对话查看解读。');
 }
 
-async function loadWallet() {
-  const res = await api(`/api/credits/${encodeURIComponent(token)}`);
-  if (res.ok) $('credits').textContent = `${res.data.credits} 点`;
-}
-
-$('btn-history').hidden = pagesMode;
 $('btn-retry-reading').addEventListener('click', () => generateReading());
 $('btn-return-wechat').addEventListener('click', returnToWechat);
-$('btn-redeem').addEventListener('click', async () => {
-  const code = $('code').value.trim();
-  if (!code) return;
-  const res = await api('/api/redeem', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, code }),
-  });
-  const msg = $('wallet-msg');
-  if (res.data.ok) {
-    msg.textContent = `兑换成功，+${res.data.credits} 点，当前 ${res.data.balance} 点。`;
-    msg.className = 't-small k-ok mt';
-    await loadWallet();
-  } else {
-    msg.textContent = res.data.reason ?? res.data.error ?? '兑换失败';
-    msg.className = 't-small k-danger mt';
-  }
-});
-$('btn-history').addEventListener('click', async () => {
-  if (pagesMode) return;
-  const res = await api(`/api/me/${encodeURIComponent(token)}`);
-  if (!res.ok) return;
-  const rows = res.data.history ?? [];
-  $('history').innerHTML = rows.length ? rows.map((row) => {
-    const cards = (row.cards ?? []).map((card) => `${escapeHtml(card.name)}${card.reversed ? '（逆）' : ''}`).join('、');
-    const when = new Date(row.createdAt).toLocaleString('zh-CN');
-    return `<div class="history-item"><div class="q">${escapeHtml(row.question || '（未记录问题）')}</div><div class="t-small ink-2">${cards}</div><div class="t-micro ink-3">${escapeHtml(when)}</div></div>`;
-  }).join('') : '<span class="t-small ink-3">还没有记录</span>';
-});
 
 async function init() {
   const apiError = configureApiBase();
@@ -212,8 +177,7 @@ async function init() {
   $('spread-name').textContent = question || '想一想你要问的事';
   $('spread-name').setAttribute('aria-label', question ? `本次问题：${question}` : '想一想你要问的事');
   $('spread-desc').textContent = '静下心，来回洗牌';
-  const cost = session.creditCost > 0 ? `消耗 ${session.creditCost} 点` : '免费牌阵';
-  $('meta').textContent = `${session.spread.count} 张 · ${cost}`;
+  $('meta').textContent = `${session.spread.count} 张`;
   $('ritual-shell').hidden = false;
   $('session-error').hidden = true;
 
@@ -230,18 +194,13 @@ async function init() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ picks }),
       });
-      if (result.status === 402) {
-        expandSessionPage();
-        $('wallet').classList.remove('hidden');
-        await loadWallet();
-      }
       return result;
     },
     showNotice,
     clearNotice: () => showNotice(''),
     afterReveal: () => generateReading(),
   };
-  await import(new URL('./play.js?v=20261203-reveal-v1', import.meta.url));
+  await import(new URL('./play.js?v=20261203-nopoints-v1', import.meta.url));
   startTimer(session.remainingMs);
 }
 
