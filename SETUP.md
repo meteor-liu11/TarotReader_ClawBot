@@ -53,6 +53,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -TemplateOnly
 
 这部分因账号和渠道而异，脚本会在结束时打印对应命令提示。
 
+## 新用户测试与卸载
+
+建议用一个**全新的 Windows 用户**或虚拟机来验证安装链路，避免污染已有环境。
+
+测试步骤：
+
+1. 登录新用户，下载（或 clone）仓库到本地。
+2. 在项目根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`。
+3. 按提示填入模型 API（或 `-TemplateOnly` 跳过）。
+4. 打开 http://127.0.0.1:8787/ ，确认能走完“洗牌 → 切牌 → 选牌 → 解读”全流程。
+5. 重点核对：Node 已安装、`openclaw --version` 可用、技能安装成功提示、`.env` 已生成、服务已启动。
+
+测试完成后运行卸载脚本，把安装的内容清掉，便于重复测试：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+```
+
+卸载脚本会移除：全局 `openclaw` 命令、`~/.openclaw` 状态目录、项目里的 `.env`。
+它会保留 Node.js 和项目文件；需要彻底清空时再手动删除项目目录。
+
 ## 目录速览
 
 ```text
