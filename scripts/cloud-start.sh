@@ -79,7 +79,7 @@ start_tunnel() {
   for _ in $(seq 1 40); do
     sleep 1
     url="$(grep -oE 'https://[a-zA-Z0-9.-]+\.(lhr\.life|localhost\.run)' "$log" 2>/dev/null \
-      | grep -v '^https://localhost.run$' | head -n1 || true)"
+      | grep -vE '^https://(admin\.)?localhost\.run$' | head -n1 || true)"
     [ -n "$url" ] && break
   done
   if [ -n "$url" ]; then
@@ -137,6 +137,18 @@ fi
 
 echo "health: $(curl -fsS http://127.0.0.1:8787/health)"
 echo "public base: ${BASE}"
+
+if [ -n "$TUNNEL_URL" ]; then
+  tunnel_ok=0
+  for _ in $(seq 1 15); do
+    if curl -fsS --max-time 6 "${TUNNEL_URL}/health" >/dev/null 2>&1; then tunnel_ok=1; break; fi
+    sleep 2
+  done
+  if [ "$tunnel_ok" -ne 1 ]; then
+    echo "warning: tunnel URL did not answer /health; see .work/tunnel.log" >&2
+  fi
+fi
+
 echo ""
 echo "手机测试：${BASE}/health"
 echo "能打开 → 抽牌链接也能在手机上打开。"

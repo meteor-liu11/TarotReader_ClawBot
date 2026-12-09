@@ -61,6 +61,13 @@ let session = null;
 let timerId = null;
 let readingStarted = false;
 
+// 豆包/WorkBuddy 等对话型 Agent 通道：解读由对话里的 Agent 读取牌面后完成，
+// 网页只负责翻牌展示，不再跑「生成解读 → 投递微信」的回调。
+const isAgentChannel = () => {
+  const ch = String(session?.channel ?? '').toLowerCase();
+  return Boolean(ch) && !/(wechat|weixin|openclaw-weixin)/.test(ch);
+};
+
 function expandSessionPage() {
   const shell = $('ritual-shell');
   if (!shell || shell.classList.contains('session-result-ready')) return;
@@ -204,30 +211,51 @@ async function init() {
       body: JSON.stringify({ entropy }),
     }),
     draw: async (picks) => {
-      const post = () => api(`/api/draw/${encodeURIComponent(token)}`, {
+      const path = `/api/draw/${encodeURIComponent(token)}`;
+      const post = () => api(path, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ picks }),
       });
-      const read = () => api(`/api/draw/${encodeURIComponent(token)}`);
-      let first = null;
-      try {
-        first = await post();
-      } catch {
-        first = null;
-      }
-      if (first?.ok) return first;
-      // 网络抖动或 409 时，可能「已落库但响应丢失」，先读回服务端真实牌面。
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      try {
-        const saved = await read();
-        if (saved.ok) return saved;
-      } catch { /* 读回失败再重试一次提交 */ }
-      if (first) return first;
-      return await post();
+      const read = () => api(path);
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      // 提交和读回并行：哪怕提交响应丢了（隧道抖动/409），读回已保存牌面就立即翻牌。
+      const postP = post().catch(() => null);
+      const readP = (async () => {
+        await sleep(400);
+        for (let i = 0; i < 8; i += 1) {
+          try { const r = await read(); if (r.ok) return r; } catch { /* 继续重试 */ }
+          await sleep(700);
+        }
+        return null;
+      })();
+      const winner = await Promise.race([
+        postP.then((r) => (r?.ok ? r : null)),
+        readP,
+      ]);
+      if (winner?.ok) return winner;
+      const saved = await readP;
+      if (saved?.ok) return saved;
+      const posted = await Promise.race([postP, sleep(2000).then(() => null)]);
+      if (posted?.ok) return posted;
+      const finalRead = await read().catch(() => null);
+      if (finalRead?.ok) return finalRead;
+      return posted ?? saved ?? { ok: false, status: 0, data: { error: '网络连接失败，请重试。' } };
     },
     showNotice,
     clearNotice: () => showNotice(''),
-    afterReveal: () => generateReading(),
+    afterReveal: () => {
+      if (isAgentChannel()) {
+        clearInterval(timerId);
+        $('timer').textContent = '已完成';
+        expandSessionPage();
+        $('result').classList.remove('hidden');
+        $('status-line').innerHTML = '<span class="badge green">牌已翻开</span><span>回到对话里发一句「抽好了」，塔罗 Agent 会读取这副牌并解读。</span>';
+        const back = $('btn-return-wechat');
+        if (back) { back.hidden = false; back.textContent = '返回对话'; }
+        return;
+      }
+      return generateReading();
+    },
   };
   await import(new URL('./play.js?v=20261203-nopoints-v1', import.meta.url));
   startTimer(session.remainingMs);

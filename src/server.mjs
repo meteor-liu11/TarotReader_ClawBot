@@ -402,6 +402,7 @@ const server = http.createServer(async (req, res) => {
       const spread = SPREADS_BY_ID.get(s.spread_id);
       return json(res, 200, {
         status: s.status,
+        channel: s.channel,
         deckSize: DECK_SIZE,
         question: s.question,
         needCard: JSON.parse(s.need_card),
