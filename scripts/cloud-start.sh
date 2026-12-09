@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # 在豆包云电脑 / Debian 沙箱里一次性启动塔罗后端。
-# 用法：bash scripts/cloud-start.sh
+# 云电脑没有公网入站端口，默认再开一条 localhost.run 隧道，
+# 让抽牌链接能在手机上打开。用法：bash scripts/cloud-start.sh
+# 不想开隧道（本机/已有公网）时：TAROT_TUNNEL=0 bash scripts/cloud-start.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+mkdir -p .work
 
 ensure_node() {
   if command -v node >/dev/null 2>&1; then
@@ -27,7 +30,6 @@ ensure_node() {
     m2="$(node -p 'process.versions.node.split(".")[0]')"
     if [ "$m2" -ge 22 ]; then return 0; fi
   fi
-
   local ver="v22.14.0"
   local arch
   arch="$(uname -m)"
@@ -46,11 +48,7 @@ ensure_node() {
   command -v node >/dev/null 2>&1
 }
 
-detect_base() {
-  if [ -n "${TAROT_PUBLIC_BASE_URL:-}" ]; then
-    echo "${TAROT_PUBLIC_BASE_URL%/}"
-    return
-  fi
+detect_public_ip_base() {
   local ip=""
   for u in https://api.ipify.org https://ifconfig.me/ip https://ipv4.icanhazip.com; do
     ip="$(curl -fsS --max-time 8 "$u" 2>/dev/null | tr -d '[:space:]')" || true
@@ -63,10 +61,45 @@ detect_base() {
   fi
 }
 
+start_tunnel() {
+  if [ "${TAROT_TUNNEL:-1}" = "0" ]; then
+    return 0
+  fi
+  if ! command -v ssh >/dev/null 2>&1; then
+    echo "ssh not found; skipping tunnel." >&2
+    return 0
+  fi
+  local log=".work/tunnel.log"
+  : > "$log"
+  echo "Starting localhost.run tunnel..." >&2
+  nohup ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+    -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
+    -R 80:localhost:8787 nokey@localhost.run >"$log" 2>&1 &
+  local url=""
+  for _ in $(seq 1 40); do
+    sleep 1
+    url="$(grep -oE 'https://[a-zA-Z0-9.-]+\.(lhr\.life|localhost\.run)' "$log" 2>/dev/null \
+      | grep -v '^https://localhost.run$' | head -n1 || true)"
+    [ -n "$url" ] && break
+  done
+  if [ -n "$url" ]; then
+    echo "$url"
+  else
+    echo "Tunnel did not produce a URL; see .work/tunnel.log" >&2
+  fi
+}
+
 ensure_node || { echo "Failed to install Node.js 22+." >&2; exit 1; }
 echo "node $(node -v)"
 
-BASE="$(detect_base)"
+TUNNEL_URL="$(start_tunnel)"
+if [ -n "$TUNNEL_URL" ]; then
+  BASE="$TUNNEL_URL"
+  echo "tunnel: $BASE"
+else
+  BASE="$(detect_public_ip_base)"
+  echo "no tunnel; base: $BASE"
+fi
 
 cat > .env <<EOF
 PORT=8787
@@ -81,13 +114,14 @@ AGENT_ID=tarot
 CHANNEL=workbuddy
 EOF
 
-mkdir -p .work
-if curl -fsS --max-time 4 http://127.0.0.1:8787/health >/dev/null 2>&1; then
-  echo "Backend already running."
-else
-  echo "Starting backend..."
-  nohup node src/server.mjs >.work/cloud-server.log 2>.work/cloud-server.err.log &
+# 已有服务时重启一次，让它读到新的 PUBLIC_BASE_URL。
+if curl -fsS --max-time 3 http://127.0.0.1:8787/health >/dev/null 2>&1; then
+  pkill -f 'src/server.mjs' >/dev/null 2>&1 || true
+  sleep 1
 fi
+
+echo "Starting backend..."
+nohup node src/server.mjs >.work/cloud-server.log 2>.work/cloud-server.err.log &
 
 ok=0
 for _ in $(seq 1 45); do
@@ -106,4 +140,4 @@ echo "public base: ${BASE}"
 echo ""
 echo "手机测试：${BASE}/health"
 echo "能打开 → 抽牌链接也能在手机上打开。"
-echo "打不开 → 这个沙箱没有公网入站端口，需要加隧道或换公网后端。"
+echo "打不开 → 隧道没起来，看看 .work/tunnel.log。"
