@@ -66,6 +66,16 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 详见 [skills/README.md](skills/README.md)。
 
+第三种玩法是给豆包工作或 WorkBuddy 装：它能在本地执行命令，所以每次对话会自己
+运行 `scripts\wake-tarot.ps1` 把 Gateway 和抽牌服务拉起来，再创建链接、取回真实牌面，
+用平台自带的模型解读，不需要配置 API Key：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\wake-tarot.ps1
+```
+
+对话规则见 `skills/workbuddy-tarot/SKILL.md`。
+
 ## 隐私与边界
 
 塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。牌面是确定的，解读是开放的；现实永远比牌面更值得你认真对待。

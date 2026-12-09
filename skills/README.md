@@ -32,6 +32,15 @@ openclaw skills install ./skills/longnv-style-tarot --agent your-agent --as long
 
 两个技能建议一起装：`tarot-divination` 管流程，`longnv-style-tarot` 管解读方法。
 
+## 3. `workbuddy-tarot` —— 豆包工作 / WorkBuddy 本地唤醒版
+
+给能执行本地命令的 Agent（豆包工作模式、WorkBuddy 等）用：Agent 会先运行
+`scripts/wake-tarot.ps1` 拉起本机抽牌服务，再调用本机接口创建抽牌链接，用户抽完后
+读取真实牌面，用 Agent 自己的模型解读。不需要配置 OpenAI 兼容模型。
+
+这个技能需要和仓库里的后端脚本一起用，单独装它只有对话规则，没有真实抽牌能力。
+把它复制到豆包工作或 WorkBuddy 的用户技能目录，或直接让 Agent 阅读本文件。
+
 ## 许可证与来源
 
 - `longnv-style-tarot` 是一份方法提炼，不是任何创作者的官方教程、授权分身或逐字复刻；来源说明见 `longnv-style-tarot/references/source-notes.md`。

@@ -434,6 +434,42 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    // 本机 Agent 抽完牌后读取真实牌面（只允许 loopback，不暴露到公网隧道）。
+    if (drawMatch && req.method === 'GET') {
+      if (!isLoopbackRequest(req)) return json(res, 403, { error: '此接口仅限本机 Agent 调用' });
+      const token = decodeURIComponent(drawMatch[1]);
+      const s = getSession(token);
+      if (!s) return json(res, 404, { error: '会话不存在' });
+      const drawRowGet = db.prepare(
+        'SELECT * FROM draws WHERE session_token = ? ORDER BY created_at DESC LIMIT 1',
+      ).get(token);
+      if (!drawRowGet) return json(res, 404, { error: '还没有抽牌记录' });
+      const draw = JSON.parse(drawRowGet.cards);
+      const spread = SPREADS_BY_ID.get(s.spread_id);
+      const enriched = enrichDraw(draw, s.spread_id);
+      return json(res, 200, {
+        ok: true,
+        drawId: drawRowGet.id,
+        question: s.question,
+        spreadId: s.spread_id,
+        spread,
+        cards: enriched.map((c) => ({
+          positionIndex: c.positionIndex,
+          position: c.position,
+          positionLabel: c.positionLabel,
+          cardId: c.cardId,
+          name: c.name,
+          nameEn: c.nameEn,
+          reversed: c.reversed,
+          keywords: c.keywords,
+          img: c.img,
+          arcana: c.arcana,
+          suit: c.suit,
+          pickIndex: c.pickIndex,
+        })),
+      });
+    }
+
     // ── 抽牌：用户已在滚轮上点好序号，这里只做「取第几张」──
     const drawMatch = p.match(/^\/api\/draw\/(.+)$/);
     if (drawMatch && req.method === 'POST') {
@@ -448,10 +484,6 @@ const server = http.createServer(async (req, res) => {
       }
 
       const spread = SPREADS_BY_ID.get(s.spread_id);
-      const user = getUser(s.user_id);
-      if (spread.creditCost > user.credits) {
-        return json(res, 402, { error: `点数不足，「${spread.name}」需要 ${spread.creditCost} 点，你还有 ${user.credits} 点。` });
-      }
 
       // 没走过洗牌阶段就自动补一个（兼容旧流程与自动化测试）
       let sess = s;
@@ -490,7 +522,6 @@ const server = http.createServer(async (req, res) => {
       });
       db.prepare("UPDATE draw_sessions SET status='drawn' WHERE token=?").run(s.token);
 
-      if (spread.creditCost > 0) credit(s.user_id, -spread.creditCost, 'draw', drawId);
       logEvent('draw.created', { drawId, spreadId: s.spread_id, seed: seed.slice(0, 8), picks });
 
       const enriched = enrichDraw(raw, s.spread_id);
@@ -574,14 +605,6 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // 抽卡 H5 的余额小接口；不返回历史记录，避免分享链接暴露用户过往牌面。
-    const creditsMatch = p.match(/^\/api\/credits\/(.+)$/);
-    if (creditsMatch && req.method === 'GET') {
-      const s = getSession(decodeURIComponent(creditsMatch[1]));
-      if (!s) return json(res, 404, { error: '会话不存在' });
-      return json(res, 200, { credits: getUser(s.user_id).credits });
-    }
-
     // 本机个人中心（完整历史只供本机页面使用）
     const meMatch = p.match(/^\/api\/me\/(.+)$/);
     if (meMatch && req.method === 'GET') {
@@ -599,17 +622,6 @@ const server = http.createServer(async (req, res) => {
           })),
         })),
       });
-    }
-
-    // 兑换码
-    if (p === '/api/redeem' && req.method === 'POST') {
-      const { token, code } = await readBody(req);
-      const s = getSession(token);
-      if (!s) return json(res, 404, { error: '会话不存在' });
-      const limit = rateLimit(s.user_id, { perMinute: 5, perDay: 30 });
-      if (!limit.ok) return json(res, 429, { error: limit.reason });
-      const r = redeemCode(String(code ?? '').trim().toUpperCase(), s.user_id);
-      return json(res, r.ok ? 200 : 400, r);
     }
 
     // 管理 / 调试
