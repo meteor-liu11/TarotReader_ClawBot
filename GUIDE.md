@@ -79,3 +79,5 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 6. 回来说「抽好了」，Agent 调用 `GET http://127.0.0.1:8787/api/draw/<sessionToken>` 拿到真实牌面并解读。
 
 **预期结果**：Agent 不发链接时，先看它是否真的执行了 `wake-tarot.ps1`；如果它把命令发到云端沙箱而不是本机，会连不上 `127.0.0.1`，这时要切换回「本地电脑」执行。
+
+**卸载**：Windows 双击解压目录里的 `uninstall-backend.bat`，它会停掉后端、删除 `.env/data/.work`，再删掉整个文件夹；云电脑运行 `bash ./scripts/uninstall-backend.sh`，然后手动删除文件夹即可。想连同 Node 一起删，Windows 再运行 `winget uninstall OpenJS.NodeJS.LTS`，云电脑删除 `~/.nvm`。
