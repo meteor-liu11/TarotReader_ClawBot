@@ -32,15 +32,29 @@ function configureApiBase() {
 }
 
 const api = async (path, opts = {}) => {
-  const res = await fetch(new URL(path.replace(/^\/+/, ''), `${apiBase}/`), {
-    ...opts,
-    headers: {
-      'ngrok-skip-browser-warning': 'true',
-      ...(opts.headers ?? {}),
-    },
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
+  const request = async () => {
+    const res = await fetch(new URL(path.replace(/^\/+/, ''), `${apiBase}/`), {
+      ...opts,
+      headers: {
+        'ngrok-skip-browser-warning': 'true',
+        ...(opts.headers ?? {}),
+      },
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  };
+  // 只对 GET 做网络级重试，避免重复提交写操作。
+  if ((opts.method ?? 'GET').toUpperCase() !== 'GET') return request();
+  let lastError;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      return await request();
+    } catch (error) {
+      lastError = error;
+      if (i < 2) await new Promise((resolve) => setTimeout(resolve, 600 * (i + 1)));
+    }
+  }
+  throw lastError;
 };
 
 let session = null;
@@ -190,11 +204,26 @@ async function init() {
       body: JSON.stringify({ entropy }),
     }),
     draw: async (picks) => {
-      const result = await api(`/api/draw/${encodeURIComponent(token)}`, {
+      const post = () => api(`/api/draw/${encodeURIComponent(token)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ picks }),
       });
-      return result;
+      const read = () => api(`/api/draw/${encodeURIComponent(token)}`);
+      let first = null;
+      try {
+        first = await post();
+      } catch {
+        first = null;
+      }
+      if (first?.ok) return first;
+      // 网络抖动或 409 时，可能「已落库但响应丢失」，先读回服务端真实牌面。
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      try {
+        const saved = await read();
+        if (saved.ok) return saved;
+      } catch { /* 读回失败再重试一次提交 */ }
+      if (first) return first;
+      return await post();
     },
     showNotice,
     clearNotice: () => showNotice(''),

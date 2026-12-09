@@ -44,6 +44,8 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 两个包都只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
 
+如果你用的是豆包或 WorkBuddy 的云电脑：它是临时沙箱，没有常驻公网后端，每次新会话都要重新执行 `bash scripts/cloud-start.sh` 拉起后端（技能也会先尝试自动拉起）。抽完牌后需要回一句「抽好了」，Agent 才会读取牌面并解读——聊天平台不会在后台主动给你推消息。
+
 ## 三步，完成一次占卜
 
 1. 在微信里说一句「帮我抽个十二月运势」，或者说你心里真正想问的事。

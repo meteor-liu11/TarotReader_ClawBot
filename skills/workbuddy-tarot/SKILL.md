@@ -25,11 +25,15 @@ metadata:
 - 普通聊天或知识问题：正常回答。
 - 遇到自伤或即时危险信号：暂停占卜，优先安全关怀。
 
-## 第 1 步：确认后端地址
+## 第 1 步：确认后端地址（云电脑要自动拉起）
 
-`TAROT_BACKEND_URL` 有值时用它；否则用 `http://127.0.0.1:8787`。先访问 `<后端地址>/health` 确认可用。不可用时按「失败处理」执行，不要编造链接。
+`TAROT_BACKEND_URL` 有值时用它；否则用 `http://127.0.0.1:8787`。先访问 `<后端地址>/health`。
 
-只有当你自己在本机跑完整后端、且服务还没启动时，才需要运行唤醒脚本（`scripts/setup-backend.ps1` 或 `scripts/setup-backend.sh`）。后端已公网化时跳过所有脚本。
+- 可用：直接进入第 2 步。
+- 不可用，且当前目录或上一级有 `scripts/cloud-start.sh`：先运行 `bash scripts/cloud-start.sh`，等它输出 `health:` 后再继续。云电脑是临时沙箱，每次新会话都可能要重新拉起一次。
+- 不可用且没有项目目录：告诉用户需要先部署后端（仓库地址 `https://github.com/meteor-liu11/TarotReader_ClawBot`），不要编造链接。
+
+只有在本机自己跑完整后端、且服务还没启动时，才用 `scripts/setup-backend.ps1` / `scripts/setup-backend.sh`。后端已公网化时跳过所有脚本。
 
 ## 第 2 步：创建会话并拿到抽牌链接
 
@@ -47,6 +51,8 @@ Invoke-RestMethod -Method Post -Uri '<后端地址>/api/agent/inbound' -ContentT
 - 返回错误或限流：按服务端文案如实告诉用户，不绕过。
 
 保存返回的 `sessionToken`，第 3 步要用。
+
+发链接时顺带提醒用户一句：抽完牌后回来说「抽好了」，你才能读取牌面并解读。聊天平台不会主动推送，必须等用户回消息。
 
 ## 第 3 步：用户抽完后读取真实牌面
 
