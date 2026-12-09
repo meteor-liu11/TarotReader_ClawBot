@@ -4,6 +4,16 @@
 
 牌面由服务端真实决定，AI 只负责把牌讲给你听——不编牌、不换牌。
 
+## 下载前先分清两样东西
+
+| 你要做什么 | 下载这个 | 里面有什么 |
+| --- | --- | --- |
+| 在云电脑或本机跑完整抽牌页 + 后端 | 整个仓库 [main.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip) | `src/`、`public/`（含 `draw.js`、`play.js`、牌图）、`scripts/` |
+| 只给已有后端装豆包插件 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | `plugin.json` + `SKILL.md` + `cloud-start.sh`，**不含抽牌页** |
+| 只给已有后端装 WorkBuddy 插件 | [TarotReader-WorkBuddy-plugin.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-plugin.zip) | 同上，清单在 `.codebuddy-plugin/` |
+
+只下载插件包不会更新抽牌页。抽牌页、翻牌逻辑和后端代码都在仓库里；云电脑里要跑最新翻牌逻辑，必须把**仓库**更新到最新，而不是只换插件。
+
 ## 三种使用方式，按需求选
 
 ### 方式一：完整自托管，接真实微信
