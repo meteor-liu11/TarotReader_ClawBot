@@ -40,26 +40,21 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 **适合谁**：想用豆包工作或 WorkBuddy 自带模型，不单独配 OpenAI 兼容 API，让 Agent 每次对话自动唤醒本机抽牌服务。
 
-**前提**：本机装有 Node 22+，Agent 所在环境能执行本机 PowerShell 命令。**不需要安装 OpenClaw**。
+**前提**：后端已经在本机（或一个 Agent 能访问的地址）运行；Agent 所在环境能执行本机 PowerShell 命令。**不需要安装 OpenClaw**。
 
-**下载内容**：整个仓库 ZIP（后端 `src/`、`public/` 必须和脚本一起存在），或至少保留这些目录和文件：
-
-- `src/`
-- `public/`
-- `scripts/wake-tarot.ps1`、`scripts/wake-tarot.bat`、`scripts/setup-backend.ps1`
-- `skills/workbuddy-tarot/SKILL.md`
+**下载内容**：轻量 Agent 包 `dist/TarotReader-Doubao-WorkBuddy-agent.zip`，里面只有 `skills/workbuddy-tarot/SKILL.md` 和 `scripts/wake-tarot.*`。如果后端还没建好，再用完整包 `dist/TarotReader-Doubao-WorkBuddy.zip` 自建。
 
 **在豆包工作中的配置**：
 
 1. 打开豆包桌面客户端，切到「工作模式」，执行环境选「本地电脑」。
-2. 解压仓库后运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-backend.ps1`，只准备后端，不装 OpenClaw；云电脑用 `bash ./scripts/setup-backend.sh`。
+2. 解压轻量包，保持 `skills/workbuddy-tarot/SKILL.md` 和 `scripts/wake-tarot.*` 的相对位置。
 3. 让豆包在任务中读取 `workbuddy-tarot/SKILL.md`，或把技能内容粘贴为任务背景。
 4. 允许它执行本地 PowerShell 命令。
 
 **在 WorkBuddy 中的配置**：
 
 1. 打开 WorkBuddy，打开本仓库目录。
-2. 先运行 `.\scripts\setup-backend.ps1`，只准备后端，不装 OpenClaw。
+2. 解压轻量包，确认后端地址可用；后端在本机时默认 `127.0.0.1:8787`。
 3. 确认它使用本地模型或你自己添加的模型。
 4. 让 WorkBuddy 读取 `skills/workbuddy-tarot/SKILL.md`。
 5. 允许它执行本地终端命令。
