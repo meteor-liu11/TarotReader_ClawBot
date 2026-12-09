@@ -33,13 +33,16 @@ openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-
 openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
 ```
 
-### 方式三：豆包工作 / WorkBuddy 本地唤醒
+### 方式三：豆包工作 / WorkBuddy 插件包
 
-适合想用豆包或 WorkBuddy 自带模型、让它每次对话自动拉起本机抽牌服务的人。需要本机能执行命令。
+适合想用豆包工作或 WorkBuddy 自带模型、让它每次对话自动拉起本机抽牌服务的人。后端需要已经在本机（`127.0.0.1:8787`）或 Agent 能访问的地址运行。
 
-下载已经打好的轻量 Agent 包（只有技能和唤醒脚本，后端用你已有的服务）：[TarotReader-Doubao-WorkBuddy-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-WorkBuddy-agent.zip)
+豆包和 WorkBuddy 的插件清单位置不同，请按平台下载对应包，不要混用：
 
-开始：解压后把 `skills/workbuddy-tarot/SKILL.md` 交给豆包工作或 WorkBuddy，再让它按技能运行。后端已在本机时无需下载牌图；如果要从零自建后端，再下载完整包 [TarotReader-Doubao-WorkBuddy.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-WorkBuddy.zip)。详细步骤见 [GUIDE.md](GUIDE.md)。
+- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台的「上传资源」上传；插件包根目录必须放 `plugin.json`。
+- WorkBuddy：下载 [TarotReader-WorkBuddy-plugin.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-plugin.zip)，用 `codebuddy --plugin-dir` 或 `/plugin install` 加载；清单在 `.codebuddy-plugin/plugin.json`。
+
+两个包都只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
 
 ## 三步，完成一次占卜
 
@@ -103,15 +106,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 详见 [skills/README.md](skills/README.md)。
 
-第三种玩法是给豆包工作或 WorkBuddy 装：它能在本地执行命令，所以每次对话会自己
-运行 `scripts\wake-tarot.ps1` 把 Gateway 和抽牌服务拉起来，再创建链接、取回真实牌面，
-用平台自带的模型解读，不需要配置 API Key：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\wake-tarot.ps1
-```
-
-对话规则见 `skills/workbuddy-tarot/SKILL.md`。
+第三种玩法是给豆包工作或 WorkBuddy 装插件：每次对话它会自己唤醒本机抽牌服务、创建链接、取回真实牌面，用平台自带模型解读，不需要配置 API Key。豆包下载 `TarotReader-Doubao-agent.zip`，WorkBuddy 下载 `TarotReader-WorkBuddy-plugin.zip`，对话规则见 `skills/workbuddy-tarot/SKILL.md`。
 
 ## 隐私与边界
 

@@ -36,33 +36,40 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 说明：只装技能不会获得真实抽牌能力；真实牌面仍需本仓库后端或你自己的抽牌服务。
 
-## 方式三：豆包工作 / WorkBuddy 本地唤醒
+## 方式三：豆包工作 / WorkBuddy 插件包
 
 **适合谁**：想用豆包工作或 WorkBuddy 自带模型，不单独配 OpenAI 兼容 API，让 Agent 每次对话自动唤醒本机抽牌服务。
 
-**前提**：后端已经在本机（或一个 Agent 能访问的地址）运行；Agent 所在环境能执行本机 PowerShell 命令。**不需要安装 OpenClaw**。
+**前提**：后端已经在本机（默认 `127.0.0.1:8787`）或 Agent 能访问的地址运行；Agent 所在环境能执行本地命令。**不需要安装 OpenClaw**。
 
-**下载内容**：轻量 Agent 包 `dist/TarotReader-Doubao-WorkBuddy-agent.zip`，里面只有 `skills/workbuddy-tarot/SKILL.md` 和 `scripts/wake-tarot.*`。如果后端还没建好，再用完整包 `dist/TarotReader-Doubao-WorkBuddy.zip` 自建。
+豆包和 WorkBuddy 的插件清单位置不同，是两个不同的包，请按平台下载：
 
-**在豆包工作中的配置**：
+### 豆包工作
 
-1. 打开豆包桌面客户端，切到「工作模式」，执行环境选「本地电脑」。
-2. 解压轻量包，保持 `skills/workbuddy-tarot/SKILL.md` 和 `scripts/wake-tarot.*` 的相对位置。
-3. 让豆包在任务中读取 `workbuddy-tarot/SKILL.md`，或把技能内容粘贴为任务背景。
-4. 允许它执行本地 PowerShell 命令。
+**下载**：`dist/TarotReader-Doubao-agent.zip`（根目录放 `plugin.json`，含 `skills/workbuddy-tarot/SKILL.md`）。
 
-**在 WorkBuddy 中的配置**：
+**上传**：进入豆包/飞书开放平台，创建插件后到「上传资源」上传这个 ZIP。校验规则是插件根目录必须直接放 `plugin.json`，`SKILL.md` 放在 `skills/<技能名>/` 下。
 
-1. 打开 WorkBuddy，打开本仓库目录。
-2. 解压轻量包，确认后端地址可用；后端在本机时默认 `127.0.0.1:8787`。
-3. 确认它使用本地模型或你自己添加的模型。
-4. 让 WorkBuddy 读取 `skills/workbuddy-tarot/SKILL.md`。
-5. 允许它执行本地终端命令。
+**使用**：上传并发布后，在豆包工作里启用该插件；执行环境选「本地电脑」，对豆包说「帮我抽个今日运势」。如果后端不在本机，先设置 `TAROT_BACKEND_URL` 指向可用地址。
 
-**测试流程**：
+### WorkBuddy
+
+**下载**：`dist/TarotReader-WorkBuddy-plugin.zip`（清单在 `.codebuddy-plugin/plugin.json`，`skills/` 在插件根目录）。
+
+**安装**：解压后任选一种：
+
+```bash
+codebuddy --plugin-dir ./解压目录
+```
+
+或先进入 WorkBuddy，用 `/plugin install` 从本地目录安装。装完 `/reload-plugins` 加载技能。
+
+**使用**：对 WorkBuddy 说「帮我抽个今日运势」，技能会唤醒本机后端、生成链接并读取真实牌面。后端不在本机时设置 `TAROT_BACKEND_URL`。
+
+**通用测试流程**：
 
 1. 对 Agent 说「帮我抽个今日运势」。
-2. 它应该先运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\wake-tarot.ps1`，输出 `{"ok":true,...}`。
+2. 它先确认后端可用（本机 `127.0.0.1:8787` 或 `TAROT_BACKEND_URL`）。
 3. 然后调用 `POST http://127.0.0.1:8787/api/agent/inbound`，请求体类似：
 
 ```json
@@ -73,6 +80,6 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 5. 在浏览器打开链接，完成洗牌、切牌、选牌、翻牌。
 6. 回来说「抽好了」，Agent 调用 `GET http://127.0.0.1:8787/api/draw/<sessionToken>` 拿到真实牌面并解读。
 
-**预期结果**：Agent 不发链接时，先看它是否真的执行了 `wake-tarot.ps1`；如果它把命令发到云端沙箱而不是本机，会连不上 `127.0.0.1`，这时要切换回「本地电脑」执行。
+**预期结果**：Agent 不发链接时，先看它是否真的连到了本机后端；如果它把命令发到云端沙箱而不是本机，会连不上 `127.0.0.1`，这时要切换回「本地电脑」执行。
 
-**卸载**：Windows 双击解压目录里的 `uninstall-backend.bat`，它会停掉后端、删除 `.env/data/.work`，再删掉整个文件夹；云电脑运行 `bash ./scripts/uninstall-backend.sh`，然后手动删除文件夹即可。想连同 Node 一起删，Windows 再运行 `winget uninstall OpenJS.NodeJS.LTS`，云电脑删除 `~/.nvm`。
+**卸载**：豆包在开放平台停用/删除插件即可；WorkBuddy 用 `/plugin` 停用后删除插件目录。后端本身由你部署，删除后端目录即可。
