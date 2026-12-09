@@ -5,22 +5,15 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $DemoRoot = Split-Path -Parent $PSScriptRoot
-$OpenClawRoot = 'D:\law\OpenClaw'
-$OpenClawHome = Join-Path $OpenClawRoot 'state'
-$ConfigPath = Join-Path $OpenClawHome '.openclaw\openclaw.json'
-$OpenClawEntry = Join-Path $OpenClawRoot 'node_modules\openclaw\openclaw.mjs'
-$NodePath = 'D:\node.exe'
+. (Join-Path $PSScriptRoot 'resolve-oc.ps1')
+$runtime = Resolve-TarotRuntime -DemoRoot $DemoRoot
+$NodePath = $runtime.NodePath
+$OpenClawCommand = $runtime.OpenClawCommand
+$OpenClawStateDir = $runtime.OpenClawStateDir
+$ConfigPath = $runtime.OpenClawConfigPath
 $SkillRoot = Join-Path $DemoRoot 'agent'
 $PluginRoot = Join-Path $SkillRoot 'inbound-guard'
 
-if (-not (Test-Path -LiteralPath $NodePath)) {
-  $node = Get-Command node -ErrorAction SilentlyContinue
-  if ($node) { $NodePath = $node.Source }
-  else { throw 'Node.js not found. Ensure D:\node.exe or node is available.' }
-}
-if (-not (Test-Path -LiteralPath $OpenClawEntry)) {
-  throw "OpenClaw CLI entry not found: $OpenClawEntry"
-}
 if (-not (Test-Path -LiteralPath $ConfigPath)) {
   throw "OpenClaw config not found: $ConfigPath"
 }
@@ -28,8 +21,7 @@ if (-not (Test-Path -LiteralPath $PluginRoot)) {
   throw "Inbound guard source not found: $PluginRoot"
 }
 
-$env:OPENCLAW_HOME = $OpenClawHome
-Set-Location $OpenClawRoot
+$env:OPENCLAW_STATE_DIR = $OpenClawStateDir
 
 # Preserve the existing hook token and every existing agent allowlist entry.
 $config = Get-Content -LiteralPath $ConfigPath -Raw | ConvertFrom-Json
@@ -67,7 +59,7 @@ if ($hooksPatch.hooks.Count -gt 0) {
   $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
   [System.IO.File]::WriteAllText($HooksPatchPath, $patchText, $utf8NoBom)
   Write-Host 'Applying OpenClaw HTTP Hooks configuration patch ...' -ForegroundColor Cyan
-  & $NodePath $OpenClawEntry config patch --file $HooksPatchPath
+  & $OpenClawCommand config patch --file $HooksPatchPath
   if ($LASTEXITCODE -ne 0) { throw 'Could not apply the HTTP Hooks configuration patch.' }
 } else {
   Write-Host 'OpenClaw HTTP Hooks are already enabled for tarot.' -ForegroundColor Green
@@ -75,12 +67,12 @@ if ($hooksPatch.hooks.Count -gt 0) {
 
 if (-not $SkipSkillSync) {
   Write-Host 'Syncing the updated tarot skill to the tarot Agent ...' -ForegroundColor Cyan
-  & $NodePath $OpenClawEntry skills install $SkillRoot --agent tarot --as tarot-divination --force
+  & $OpenClawCommand skills install $SkillRoot --agent tarot --as tarot-divination --force
   if ($LASTEXITCODE -ne 0) { throw 'Skill synchronization failed.' }
 }
 
 $pluginStatus = ''
-$inspectOutput = & $NodePath $OpenClawEntry plugins inspect tarot-inbound-guard --json 2>$null
+$inspectOutput = & $OpenClawCommand plugins inspect tarot-inbound-guard --json 2>$null
 $inspectExit = $LASTEXITCODE
 if ($inspectExit -eq 0) {
   $inspectText = ($inspectOutput | Out-String).Trim()
@@ -97,9 +89,9 @@ if ($inspectExit -eq 0) {
 
 $needsEnable = $false
 if ($inspectExit -ne 0 -or $pluginStatus -in @('missing', 'not-installed', 'not_found')) {
-  Write-Host 'Installing the reviewed local inbound guard from E: ...' -ForegroundColor Cyan
+  Write-Host 'Installing the reviewed local inbound guard ...' -ForegroundColor Cyan
   Write-Host 'OpenClaw may request capability consent. Review its prompt; this script does not auto-approve it.' -ForegroundColor Yellow
-  & $NodePath $OpenClawEntry plugins install --link $PluginRoot --force
+  & $OpenClawCommand plugins install --link $PluginRoot --force
   if ($LASTEXITCODE -ne 0) { throw 'Plugin installation did not complete. If consent was declined, no guard was enabled.' }
   $needsEnable = $true
 } elseif ($pluginStatus -eq 'disabled') {
@@ -112,7 +104,7 @@ if ($inspectExit -ne 0 -or $pluginStatus -in @('missing', 'not-installed', 'not_
 
 if ($needsEnable) {
   Write-Host 'Enabling tarot-inbound-guard ...' -ForegroundColor Cyan
-  & $NodePath $OpenClawEntry plugins enable tarot-inbound-guard
+  & $OpenClawCommand plugins enable tarot-inbound-guard
   if ($LASTEXITCODE -ne 0) { throw 'Plugin enablement failed. Review any OpenClaw capability or policy prompt.' }
 }
 

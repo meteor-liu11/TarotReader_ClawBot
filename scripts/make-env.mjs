@@ -1,10 +1,10 @@
 /**
- * 从 OPENCLAW_HOME/.openclaw 与 .secrets/ 生成 demo/.env（live 模式）
+ * 从 OpenClaw 状态目录与 .secrets/ 生成 .env（live 模式）
  *
  * 之所以用脚本生成而不是手写：hook token 是密钥，
  * 让它从文件里流过去，不要出现在任何人的聊天记录或 git 里。
  *
- *   $env:OPENCLAW_HOME = 'D:\law\OpenClaw\state'; node scripts/make-env.mjs
+ *   $env:OPENCLAW_STATE_DIR = 'C:\path\to\.openclaw'; node scripts/make-env.mjs
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -12,12 +12,13 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = resolve(ROOT, '..');
-const OPENCLAW_HOME = process.env.OPENCLAW_HOME || homedir();
+const REPO = ROOT;
+const OPENCLAW_STATE_DIR = process.env.OPENCLAW_STATE_DIR
+  || resolve(homedir(), '.openclaw');
 
 function readToken() {
-  // 当前 Gateway 配置是运行时事实来源；优先读取自定义 OPENCLAW_HOME 下的配置。
-  const cfgPath = resolve(OPENCLAW_HOME, '.openclaw/openclaw.json');
+  // 当前 Gateway 配置是运行时事实来源；优先读取状态目录下的配置。
+  const cfgPath = resolve(OPENCLAW_STATE_DIR, 'openclaw.json');
   if (existsSync(cfgPath)) {
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
     if (cfg?.hooks?.token) return String(cfg.hooks.token);
@@ -32,8 +33,8 @@ function readToken() {
 const token = readToken();
 if (!token) {
   console.error('\n  ✘ 找不到 hook token。');
-  console.error('    请确认 D:\\law\\OpenClaw\\state\\.openclaw\\openclaw.json 已配置 hooks.token。');
-  console.error('    如果已配置，请先在当前 PowerShell 设置正确的 OPENCLAW_HOME。\n');
+  console.error(`    请确认 ${OPENCLAW_STATE_DIR}\\openclaw.json 已配置 hooks.token。`);
+  console.error('    如果已配置，请先在当前 PowerShell 设置正确的 OPENCLAW_STATE_DIR。\n');
   process.exit(1);
 }
 

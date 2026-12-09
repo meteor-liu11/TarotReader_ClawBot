@@ -13,33 +13,50 @@
  *
  * 用浏览器打开 wechat-login.html，页面每 3 秒自动换图 —— 永远是最新的码。
  */
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = resolve(ROOT, '..');
+const REPO = ROOT;
 const PNG = resolve(REPO, 'wechat-login-qr.png');
 const CHANNEL = process.env.CHANNEL ?? 'openclaw-weixin';
-const OPENCLAW_ROOT = process.env.OPENCLAW_ROOT ?? 'D:/law/OpenClaw';
-const OPENCLAW_ENTRY = process.env.OPENCLAW_ENTRYPOINT
-  ?? resolve(OPENCLAW_ROOT, 'node_modules/openclaw/openclaw.mjs');
-const OPENCLAW_HOME = process.env.OPENCLAW_HOME
-  ?? resolve(OPENCLAW_ROOT, 'state');
-const OPENCLAW_ENV = { ...process.env, OPENCLAW_HOME };
+
+function resolveOpenClawEntry() {
+  if (process.env.OPENCLAW_ENTRYPOINT) {
+    const explicit = resolve(process.env.OPENCLAW_ENTRYPOINT);
+    if (existsSync(explicit)) return explicit;
+  }
+  try {
+    const globalRoot = execFileSync('npm', ['root', '-g'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (globalRoot) {
+      const candidate = resolve(globalRoot, 'openclaw/openclaw.mjs');
+      if (existsSync(candidate)) return candidate;
+    }
+  } catch { /* npm 不可用 */ }
+  return '';
+}
+
+const OPENCLAW_ENTRY = resolveOpenClawEntry();
+if (!OPENCLAW_ENTRY) {
+  console.error('OpenClaw CLI entry was not found. Install OpenClaw with "npm install -g openclaw" or set OPENCLAW_ENTRYPOINT.');
+  process.exit(1);
+}
+const OPENCLAW_STATE_DIR = process.env.OPENCLAW_STATE_DIR
+  ?? resolve(homedir(), '.openclaw');
+const OPENCLAW_ENV = { ...process.env, OPENCLAW_STATE_DIR };
 
 // Resolve the bundled QR renderer from the actual OpenClaw installation.
 const require = createRequire(OPENCLAW_ENTRY);
 let QR;
 try { QR = require('qrcode'); } catch { /* checked below */ }
-if (!existsSync(OPENCLAW_ENTRY)) {
-  console.error(`OpenClaw CLI entry not found: ${OPENCLAW_ENTRY}`);
-  process.exit(1);
-}
 if (!QR) {
-  console.error(`qrcode module not found from OpenClaw installation: ${OPENCLAW_ROOT}`);
+  console.error('qrcode module not found from the OpenClaw installation.');
   process.exit(1);
 }
 
@@ -50,7 +67,7 @@ function runLogin() {
   return new Promise((res, rej) => {
     const child = spawn(process.execPath, [OPENCLAW_ENTRY, 'channels', 'login', '--channel', CHANNEL], {
       stdio: ['inherit', 'pipe', 'pipe'],
-      cwd: OPENCLAW_ROOT,
+      cwd: ROOT,
       env: OPENCLAW_ENV,
     });
 
@@ -98,7 +115,7 @@ function render(url) {
     console.log(`\n\x1b[1m── 第 ${attempt} 轮 ──\x1b[0m\n`);
     if (await runLogin()) {
       console.log('\n  \x1b[32m✅ 微信登录成功，凭证已保存。\x1b[0m');
-      console.log(String.raw`  下一步：Set-Location 'D:\law\OpenClaw'; $env:OPENCLAW_HOME='D:\law\OpenClaw\state'; npm exec openclaw -- channels status --probe`);
+      console.log('  下一步：openclaw channels status --probe');
       try {
         mkdirSync(resolve(REPO, '.secrets'), { recursive: true });
         writeFileSync(resolve(REPO, '.secrets/wechat-login-ok'), new Date().toISOString());

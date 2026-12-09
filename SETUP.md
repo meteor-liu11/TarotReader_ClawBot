@@ -1,9 +1,9 @@
 # 开源安装教程（Windows）
 
-这套流程面向“想在 GitHub 上下载后自己跑起来”的用户：脚本会帮你装 Node 和
+这套流程面向“在 GitHub 下载后想自己跑起来”的用户：脚本会帮你安装 Node 和
 OpenClaw，配置你自己的大模型 API，并启动一个本地可用的塔罗机器人。
 
-> 脚本 `setup.ps1` 为了兼容 Windows PowerShell 5.1，界面是英文；本教程用中文说明每一步。
+> `setup.ps1` 为兼容 Windows PowerShell 5.1 使用英文交互；本教程用中文说明每一步。
 
 ## 你需要准备
 
@@ -16,7 +16,7 @@ OpenClaw，配置你自己的大模型 API，并启动一个本地可用的塔�
 
 ## 一键安装
 
-在项目根目录（`demo/`）打开 PowerShell，运行：
+下载并解压 GitHub 仓库后，在解压出来的项目根目录打开 PowerShell，运行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
@@ -24,11 +24,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 脚本会依次：
 
-1. 检查并（可选）安装 Node.js。
+1. 检查并（可选）通过 winget 安装 Node.js。
 2. 用 `npm install -g openclaw` 安装 OpenClaw。
-3. 初始化 `~/.openclaw` 状态目录。
-4. 配置 HTTP Hooks、创建 `tarot` agent，并把 `skills/` 里的两个技能装进去。
-5. 交互式询问你的模型 API（Base URL / Key / Model），写入 `.env`。
+3. 初始化 `~/.openclaw` 状态目录；如果目录原本就存在，不会覆盖你的 Hooks 配置。
+4. 创建 `tarot` Agent，并把 `skills/` 里的两个技能装进去。
+5. 交互式询问模型 API（Base URL / Key / Model），写入 `.env`。
 6. 以本地演示模式启动服务（Gateway 用 mock，不会真发微信）。
 
 装好后浏览器打开 http://127.0.0.1:8787/ 即可体验完整抽牌流程。
@@ -41,45 +41,56 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -TemplateOnly
 ```
 
-解读会用内置的确定性模板，离线可跑。
+解读会用内置模板，离线可跑，不产生费用。
+
+## 自定义 Node 或 OpenClaw 位置
+
+启动脚本默认从 `PATH` 寻找 `node` 和 `openclaw`。如果你的安装位置不在 `PATH`
+里，可以在 PowerShell 里先设置：
+
+```powershell
+$env:TAROT_NODE_PATH = '你的 node.exe 完整路径'
+$env:TAROT_OPENCLAW_CMD = '你的 openclaw.cmd 完整路径'
+$env:TAROT_OPENCLAW_STATE_DIR = '你的 OpenClaw 状态目录'
+```
 
 ## 接真实微信（进阶）
 
 接微信需要额外三步，`setup.ps1` 只做安装和配置，不自动扫码：
 
 1. 安装腾讯微信插件并扫码登录（按 OpenClaw 官方文档操作）。
-2. 在 OpenClaw 里给 `tarot` agent 配置一个聊天模型（例如 DeepSeek）。
-3. 启动 Gateway，并让 `src/gateway.mjs` 使用 `GATEWAY_MODE=live`。
+2. 在 OpenClaw 里给 `tarot` Agent 配置一个聊天模型（例如 DeepSeek）。
+3. 启动 Gateway，并让业务服务使用真实网关模式。
 
 这部分因账号和渠道而异，脚本会在结束时打印对应命令提示。
 
 ## 新用户测试与卸载
 
-建议用一个**全新的 Windows 用户**或虚拟机来验证安装链路，避免污染已有环境。
+建议用一个全新的 Windows 用户或虚拟机来验证安装链路，避免污染已有环境。
 
 测试步骤：
 
-1. 登录新用户，下载（或 clone）仓库到本地。
-2. 在项目根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`。
-3. 按提示填入模型 API（或 `-TemplateOnly` 跳过）。
-4. 打开 http://127.0.0.1:8787/ ，确认能走完“洗牌 → 切牌 → 选牌 → 解读”全流程。
-5. 重点核对：Node 已安装、`openclaw --version` 可用、技能安装成功提示、`.env` 已生成、服务已启动。
+1. 登录新用户，下载或 clone 仓库到本地。
+2. 在项目根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -TemplateOnly`。
+3. 打开 http://127.0.0.1:8787/ ，确认能走完“洗牌 → 切牌 → 选牌 → 翻牌 → 解读”全流程。
+4. 重点核对：Node 已安装、`openclaw --version` 可用、技能安装成功、`.env` 已生成、服务已启动。
 
-测试完成后运行卸载脚本，把安装的内容清掉，便于重复测试：
+测试完成后运行卸载脚本：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
-卸载脚本会移除：全局 `openclaw` 命令、`~/.openclaw` 状态目录、项目里的 `.env`。
-它会保留 Node.js 和项目文件；需要彻底清空时再手动删除项目目录。
+卸载脚本默认只清理本次安装创建的内容；它不会删除你原本就存在的 OpenClaw
+配置或其他 Agent。只有确认需要彻底重置时才使用 `-ForceAll`。
 
 ## 目录速览
 
 ```text
-skills/               可单独下载的两个技能
-src/                  抽牌后端（零依赖，Node 内置 sqlite/http）
-public/               H5 抽卡页面与牌面
-scripts/setup.ps1     本安装脚本
-start-clawbot.bat     完整栈一键启动（本机已有 OpenClaw 时使用）
+skills/                可单独下载的两个技能
+src/                   抽牌后端（零依赖，Node 内置 sqlite/http）
+public/                H5 抽卡页面与牌面
+setup.ps1              本安装脚本
+uninstall.ps1          安全卸载脚本
+start-clawbot.bat      完整栈自托管启动器（已装 OpenClaw 与微信插件时使用）
 ```

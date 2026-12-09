@@ -3,7 +3,7 @@ param(
   [switch]$Lan,
   [switch]$NoLan,
   [string]$PublicBaseUrl,
-  [string]$PagesBaseUrl = 'https://meteor-liu11.github.io/TarotReader_ClawBot/',
+  [string]$PagesBaseUrl = '',
   [ValidateRange(10, 300)]
   [int]$GatewayWaitSeconds = 90,
   [ValidateRange(20, 180)]
@@ -12,9 +12,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $DemoRoot = Split-Path -Parent $PSScriptRoot
-$OpenClawRoot = 'D:\law\OpenClaw'
-$OpenClawHome = Join-Path $OpenClawRoot 'state'
-$OpenClawEntry = Join-Path $OpenClawRoot 'node_modules\openclaw\openclaw.mjs'
+. (Join-Path $PSScriptRoot 'resolve-oc.ps1')
+$runtime = Resolve-TarotRuntime -DemoRoot $DemoRoot
+$NodePath = $runtime.NodePath
+$OpenClawCommand = $runtime.OpenClawCommand
+$OpenClawStateDir = $runtime.OpenClawStateDir
 $GatewayLauncher = Join-Path $PSScriptRoot 'start-gateway.ps1'
 $BotLauncher = Join-Path $PSScriptRoot 'start-local.ps1'
 $FeatureInstaller = Join-Path $PSScriptRoot 'install-inbound-guard.ps1'
@@ -22,7 +24,6 @@ $PublicProxyScript = Join-Path $PSScriptRoot 'public-proxy.mjs'
 $GuardSourceRoot = Join-Path $DemoRoot 'agent\inbound-guard'
 $GatewayHealthUrl = 'http://127.0.0.1:18789/health'
 $ProxyHealthUrl = 'http://127.0.0.1:8788/_local-health'
-$NodePath = 'D:\node.exe'
 $ProxyProcess = $null
 $TunnelProcess = $null
 
@@ -30,14 +31,6 @@ $PowerShell = Get-Command powershell.exe -ErrorAction SilentlyContinue
 if (-not $PowerShell) { throw 'Windows PowerShell (powershell.exe) was not found.' }
 $PowerShellPath = $PowerShell.Source
 
-if (-not (Test-Path -LiteralPath $OpenClawEntry)) {
-  throw "OpenClaw CLI entry not found: $OpenClawEntry"
-}
-if (-not (Test-Path -LiteralPath $NodePath)) {
-  $node = Get-Command node -ErrorAction SilentlyContinue
-  if ($node) { $NodePath = $node.Source }
-  else { throw 'Node.js not found. Ensure D:\node.exe or node is available.' }
-}
 foreach ($required in @($GatewayLauncher, $BotLauncher, $FeatureInstaller, $PublicProxyScript)) {
   if (-not (Test-Path -LiteralPath $required)) { throw "Required startup file not found: $required" }
 }
@@ -54,7 +47,7 @@ if (-not $LocalOnly -and ($Lan -or $PublicBaseUrl)) {
 }
 
 Set-Location $DemoRoot
-$env:OPENCLAW_HOME = $OpenClawHome
+$env:OPENCLAW_STATE_DIR = $OpenClawStateDir
 
 Write-Host 'Ensuring HTTP Hooks and tarot draw-link routing ...' -ForegroundColor Cyan
 $featureArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $FeatureInstaller + '"'), '-SkipSkillSync')
@@ -90,7 +83,7 @@ if ($gatewayHealth) {
   }
   Write-Host 'OpenClaw Gateway is already live.' -ForegroundColor Green
 } else {
-  Write-Host 'Gateway is offline; opening a dedicated PowerShell window on D: ...' -ForegroundColor Yellow
+  Write-Host 'Gateway is offline; opening a dedicated PowerShell window ...' -ForegroundColor Yellow
   $gatewayArgs = @(
     '-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $GatewayLauncher + '"')
   )
@@ -136,9 +129,9 @@ if (Test-Path -LiteralPath $GuardHashStamp) {
 
 $sourceChanged = $currentGuardHash -ne $previousGuardHash
 if ($sourceChanged -and -not $gatewayStartedByScript) {
-  throw 'Guard source changed while Gateway was already running. This Windows install cannot perform online plugin reload because OpenClaw hit a symlink EPERM. Stop the existing Gateway window with Ctrl+C, then rerun start-clawbot.bat so a fresh Gateway loads the E: source.'
+  throw 'Guard source changed while Gateway was already running. Online plugin reload is not supported on this Windows install. Stop the existing Gateway window with Ctrl+C, then rerun start-clawbot.bat so a fresh Gateway loads the current source.'
 }
-$runtimeOutput = & $NodePath $OpenClawEntry plugins inspect tarot-inbound-guard --runtime --json 2>$null
+$runtimeOutput = & $OpenClawCommand plugins inspect tarot-inbound-guard --runtime --json 2>$null
 $runtimeExit = $LASTEXITCODE
 $runtimeText = ($runtimeOutput | Out-String)
 if ($runtimeExit -ne 0 -or $runtimeText -notmatch 'before_dispatch' -or $runtimeText -notmatch 'message_received') {
@@ -158,6 +151,9 @@ try {
     $env:PAGES_ORIGIN = ''
     Write-Host 'Local-only mode selected; no public tunnel will be started.' -ForegroundColor Yellow
   } else {
+    if ([string]::IsNullOrWhiteSpace($PagesBaseUrl)) {
+      throw 'PagesBaseUrl is required for public mode. Pass your own GitHub Pages URL, for example -PagesBaseUrl https://<your-account>.github.io/<repo>/.'
+    }
     $page = [Uri]$PagesBaseUrl
     if (-not $page.IsAbsoluteUri -or $page.Scheme -ne 'https' -or $page.UserInfo -or $page.Query -or $page.Fragment) {
       throw 'PagesBaseUrl must be a clean HTTPS page URL, for example https://meteor-liu11.github.io/TarotReader_ClawBot/.'

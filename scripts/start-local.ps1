@@ -5,20 +5,15 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $DemoRoot = Split-Path -Parent $PSScriptRoot
-$OpenClawHome = 'D:\law\OpenClaw\state'
+. (Join-Path $PSScriptRoot 'resolve-oc.ps1')
+$runtime = Resolve-TarotRuntime -DemoRoot $DemoRoot
+$NodePath = $runtime.NodePath
+$OpenClawStateDir = $runtime.OpenClawStateDir
+$OpenClawConfigPath = $runtime.OpenClawConfigPath
 $EnvPath = Join-Path $DemoRoot '.env'
 
 Set-Location $DemoRoot
-$env:OPENCLAW_HOME = $OpenClawHome
-
-$Node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $Node -and (Test-Path -LiteralPath 'D:\node.exe')) {
-  $NodePath = 'D:\node.exe'
-} elseif ($Node) {
-  $NodePath = $Node.Source
-} else {
-  throw 'Node.js not found. Ensure D:\node.exe or node is available.'
-}
+$env:OPENCLAW_STATE_DIR = $OpenClawStateDir
 
 # Rebuild the live project environment from the configured OpenClaw state when needed.
 # The Hooks token is never printed.
@@ -26,9 +21,21 @@ $needsEnv = $true
 if (Test-Path -LiteralPath $EnvPath) {
   $envText = Get-Content -LiteralPath $EnvPath -Raw
   $isLive = [regex]::IsMatch($envText, '(?m)^GATEWAY_MODE=live\s*$')
-  $hasHook = [regex]::IsMatch($envText, '(?m)^HOOK_TOKEN=(?!replace-with-your-hooks-token\s*$)[^\r\n#]+\s*$')
-  $needsEnv = -not ($isLive -and $hasHook)
+  $hookMatch = [regex]::Match($envText, '(?m)^HOOK_TOKEN=([^\r\n#]*)\s*$')
+  $hasHook = $hookMatch.Success -and -not [string]::IsNullOrWhiteSpace($hookMatch.Groups[1].Value) -and $hookMatch.Groups[1].Value.Trim() -ne 'replace-with-your-hooks-token'
+  $hookMatchesGateway = $false
+  if ($hookMatch.Success -and (Test-Path -LiteralPath $OpenClawConfigPath)) {
+    $currentConfig = Get-Content -LiteralPath $OpenClawConfigPath -Raw | ConvertFrom-Json
+    $configuredHookToken = [string]$currentConfig.hooks.token
+    $envHookToken = $hookMatch.Groups[1].Value.Trim()
+    $hookMatchesGateway = -not [string]::IsNullOrWhiteSpace($configuredHookToken) -and $envHookToken -ceq $configuredHookToken
+    $configuredHookToken = $null
+    $envHookToken = $null
+    $currentConfig = $null
+  }
+  $needsEnv = -not ($isLive -and $hasHook -and $hookMatchesGateway)
   $envText = $null
+  $hookMatch = $null
 }
 if ($needsEnv) {
   Write-Host 'Generating live ClawBot environment (secrets will not be shown)...' -ForegroundColor Yellow

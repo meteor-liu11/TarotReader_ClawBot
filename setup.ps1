@@ -10,9 +10,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$OpenClawHome = Join-Path $env:USERPROFILE '.openclaw'
-$Workspace = Join-Path $OpenClawHome 'workspace-tarot'
+$OpenClawStateDir = Join-Path $env:USERPROFILE '.openclaw'
+$Workspace = Join-Path $OpenClawStateDir 'workspace-tarot'
 $EnvFile = Join-Path $Root '.env'
+$SetupMarker = Join-Path $OpenClawStateDir 'tarot-clawbot-setup.json'
 
 function Step([string]$n, [string]$msg) {
   Write-Host ''
@@ -28,10 +29,12 @@ function Ask([string]$prompt, [string]$default) {
   return (Read-Host $prompt)
 }
 
-function Run([string]$exe, [string[]]$args) {
-  & $exe @args
+function Run-OpenClaw([string[]]$Args) {
+  $oc = Get-Command openclaw -ErrorAction SilentlyContinue
+  if (-not $oc) { throw 'openclaw CLI is not available on PATH.' }
+  & $oc.Source @Args
   if ($LASTEXITCODE -ne 0) {
-    Write-Host ("  WARNING: command failed ({0} {1})" -f $exe, ($args -join ' ')) -ForegroundColor Yellow
+    throw ("openclaw command failed: openclaw " + ($Args -join ' '))
   }
 }
 
@@ -47,7 +50,8 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   }
   $installNode = Ask 'Node.js is missing. Install Node.js LTS via winget now?' 'y'
   if ($installNode -match '^(y|yes)$') {
-    winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+    & winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) { throw 'Node.js installation failed.' }
     Write-Host '  Node installed. Close and reopen this PowerShell window, then rerun this script.' -ForegroundColor Yellow
     exit 0
   }
@@ -57,39 +61,56 @@ Write-Host ("  node " + (& node --version))
 
 # 2. OpenClaw
 Step '2' 'Checking OpenClaw'
-if (-not (Get-Command openclaw -ErrorAction SilentlyContinue)) {
+$openclawExistedBefore = $null -ne (Get-Command openclaw -ErrorAction SilentlyContinue)
+$openclawInstalledBySetup = $false
+if (-not $openclawExistedBefore) {
   if ($SkipOpenClawInstall) {
     throw 'openclaw CLI is missing. Install it with: npm install -g openclaw'
   }
   $installOc = Ask 'openclaw CLI is missing. Install it globally with npm?' 'y'
   if ($installOc -match '^(y|yes)$') {
-    npm install -g openclaw
+    & npm install -g openclaw
+    if ($LASTEXITCODE -ne 0) { throw 'openclaw installation failed.' }
+    $openclawInstalledBySetup = $true
   } else {
     throw 'openclaw CLI is required.'
   }
 }
-Write-Host ("  " + (& openclaw --version 2>&1 | Out-String).Trim())
+$ocVersion = (& openclaw --version 2>&1 | Out-String).Trim()
+if (-not $ocVersion) { throw 'openclaw CLI is installed but did not return a version.' }
+Write-Host ("  " + $ocVersion)
 
 # 3. State directory + hooks config
 Step '3' 'Initializing OpenClaw state'
-New-Item -ItemType Directory -Path $OpenClawHome -Force | Out-Null
-$env:OPENCLAW_HOME = $OpenClawHome
-Run openclaw @('config','set','hooks.enabled','true')
-$bytes = New-Object byte[] 32
-[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-$hookToken = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-Run openclaw @('config','set','hooks.token',$hookToken)
-Run openclaw @('config','set','hooks.allowedAgentIds','["tarot"]')
-Run openclaw @('config','set','hooks.allowRequestSessionKey','false')
-Write-Host '  Hooks token generated locally and stored in OpenClaw config (not printed).' -ForegroundColor Green
+$stateExistedBefore = Test-Path -LiteralPath $OpenClawStateDir
+New-Item -ItemType Directory -Path $OpenClawStateDir -Force | Out-Null
+$env:OPENCLAW_STATE_DIR = $OpenClawStateDir
+if ($stateExistedBefore) {
+  Write-Host '  OpenClaw state already exists; hooks settings were left unchanged to avoid modifying existing agents.' -ForegroundColor Yellow
+} else {
+  Run-OpenClaw @('config','set','hooks.enabled','true')
+  $bytes = New-Object byte[] 32
+  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  $hookToken = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+  Run-OpenClaw @('config','set','hooks.token',$hookToken)
+  Run-OpenClaw @('config','set','hooks.allowedAgentIds','["tarot"]')
+  Run-OpenClaw @('config','set','hooks.allowRequestSessionKey','false')
+  Write-Host '  Hooks token generated locally and stored in OpenClaw config (not printed).' -ForegroundColor Green
+}
 
 # 4. Tarot agent + skills
 Step '4' 'Creating tarot agent and installing skills'
-Run openclaw @('agents','add','tarot','--workspace',$Workspace)
+$agentOutput = & openclaw agents add tarot --workspace $Workspace 2>&1
+if ($LASTEXITCODE -ne 0) {
+  $agentText = ($agentOutput | Out-String)
+  if ($agentText -notmatch 'already exists|already added|already registered') {
+    throw ("Could not create the tarot agent. " + $agentText)
+  }
+}
 $skillMain = Join-Path $Root 'skills\tarot-divination'
 $skillMethod = Join-Path $Root 'skills\longnv-style-tarot'
-Run openclaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
-Run openclaw @('skills','install',$skillMethod,'--agent','tarot','--as','longnv-style-tarot','--force')
+Run-OpenClaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
+Run-OpenClaw @('skills','install',$skillMethod,'--agent','tarot','--as','longnv-style-tarot','--force')
 
 # 5. Model API for readings
 Step '5' 'Configuring the reading model'
@@ -115,6 +136,7 @@ $envText = @(
   'HOST=127.0.0.1',
   'PUBLIC_BASE_URL=http://127.0.0.1:8787',
   'GATEWAY_MODE=mock',
+  'OPENCLAW_STATE_DIR=' + $OpenClawStateDir,
   ('READING_MODE=' + $mode),
   ('OPENAI_API_KEY=' + $key),
   ('OPENAI_BASE_URL=' + $base),
@@ -125,6 +147,17 @@ $envText = @(
 ) -join "`n"
 [System.IO.File]::WriteAllText($EnvFile, $envText, [System.Text.UTF8Encoding]::new($false))
 Write-Host '  Wrote .env (gitignored).' -ForegroundColor Green
+
+# Record what setup owns so uninstall.ps1 can clean up safely.
+$marker = [ordered]@{
+  installedBy = 'setup.ps1'
+  stateDir = $OpenClawStateDir
+  workspace = $Workspace
+  stateExistedBefore = $stateExistedBefore
+  openclawInstalledBySetup = $openclawInstalledBySetup
+}
+$markerJson = ConvertTo-Json -InputObject $marker
+[System.IO.File]::WriteAllText($SetupMarker, $markerJson, [System.Text.UTF8Encoding]::new($false))
 
 # 6. Start local demo
 Step '6' 'Starting local demo'
