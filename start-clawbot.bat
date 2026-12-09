@@ -1,10 +1,15 @@
 @echo off
 setlocal
-title Tarot ClawBot - GitHub Pages + Local API Tunnel
+title Tarot ClawBot
 cd /d "%~dp0"
-echo Starting the public H5 link with the local ClawBot backend.
-echo Keep this computer awake and this window open while people use draw links.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start-stack.ps1" %*
+if "%~1"=="" (
+  echo No PagesBaseUrl was provided. Starting local-only mode.
+  echo This launches the Gateway and the local ClawBot backend without a public tunnel.
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start-stack.ps1" -LocalOnly
+) else (
+  echo Starting with the provided arguments.
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start-stack.ps1" %*
+)
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
   echo.

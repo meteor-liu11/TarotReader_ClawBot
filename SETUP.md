@@ -64,6 +64,13 @@ $env:TAROT_OPENCLAW_STATE_DIR = '你的 OpenClaw 状态目录'
 
 这部分因账号和渠道而异，脚本会在结束时打印对应命令提示。
 
+配置完成后，双击 `start-clawbot.bat` 即可启动 Gateway 和本地后端；不带参数时会
+自动使用本地模式。需要生成手机可打开的抽牌链接时，再带参数运行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-stack.ps1 -PagesBaseUrl https://你的用户名.github.io/仓库名/
+```
+
 ## 新用户测试与卸载
 
 建议用一个全新的 Windows 用户或虚拟机来验证安装链路，避免污染已有环境。

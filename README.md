@@ -77,6 +77,13 @@ OPENAI_MODEL=gpt-4o-mini
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-stack.ps1 -LocalOnly
 ```
 
+配置完成后，日常使用双击 `start-clawbot.bat` 即可：不带参数时会启动 Gateway 和
+本地后端；要生成可分享给手机的抽牌链接时，再传入你自己的 GitHub Pages 地址：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-stack.ps1 -PagesBaseUrl https://<your-account>.github.io/<repo>/
+```
+
 公网模式需要 Cloudflare Tunnel 或 ngrok，并对应修改 GitHub Pages 地址。启动器会自动寻找 `node`、`openclaw` 和状态目录；如使用自定义位置，可设置：
 
 ```powershell
