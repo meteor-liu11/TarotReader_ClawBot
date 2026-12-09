@@ -41,13 +41,9 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 适合想用豆包或 WorkBuddy 自带模型、让它每次对话自动拉起本机抽牌服务的人。需要本机能执行命令。
 
-下载：
+下载：[Download ZIP](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)。需要后端 `src/`、`public/`，以及 `scripts/wake-tarot.*`、`scripts/setup-backend.ps1` 和 `skills/workbuddy-tarot/SKILL.md`。
 
-- [workbuddy-tarot/SKILL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/workbuddy-tarot/SKILL.md)
-- [scripts/wake-tarot.ps1](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/scripts/wake-tarot.ps1)
-- [scripts/wake-tarot.bat](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/scripts/wake-tarot.bat)
-
-开始：先跑一次 `setup.ps1` 装好后端，再把技能交给豆包工作或 WorkBuddy，然后直接说「帮我抽个今日运势」。详细步骤见 [GUIDE.md](GUIDE.md)。
+开始：解压后运行 `.\scripts\setup-backend.ps1` 只准备本地后端（**不需要安装 OpenClaw**），再把技能交给豆包工作或 WorkBuddy，然后直接说「帮我抽个今日运势」。详细步骤见 [GUIDE.md](GUIDE.md)。
 
 ## 三步，完成一次占卜
 
