@@ -257,7 +257,7 @@ async function init() {
       return generateReading();
     },
   };
-  await import(new URL('./play.js?v=20261203-nopoints-v1', import.meta.url));
+  await import(new URL('./play.js?v=20261210-flip-v1', import.meta.url));
   startTimer(session.remainingMs);
 }
 

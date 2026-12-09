@@ -733,7 +733,8 @@ async function revealPickedCards() {
       seat.classList.add('image-missing');
     }
   });
-  await Promise.all(imageLoads);
+  // 翻牌不等图片解码：网络慢时先翻面，图片解码完成后再补上，避免一直停在牌背。
+  void Promise.allSettled(imageLoads);
 
   const finishReveal = () => {
     if (S.stage !== 3 || S.picks.length < S.spread.n || S.revealed) return;
