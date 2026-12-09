@@ -31,7 +31,7 @@ metadata:
 
 - 可用：直接进入第 2 步。
 - 不可用，且当前目录或上一级有 `scripts/cloud-start.sh`：先运行 `bash scripts/cloud-start.sh`，等它输出 `health:` 后再继续。云电脑是临时沙箱，每次新会话都可能要重新拉起一次。
-- 不可用且没有项目目录：告诉用户需要先部署后端（仓库地址 `https://github.com/meteor-liu11/TarotReader_ClawBot`），不要编造链接。
+- 不可用且没有项目目录：如果环境能联网和 git，先 `git clone --depth 1 https://github.com/meteor-liu11/TarotReader_ClawBot.git`，进入目录运行 `bash scripts/cloud-start.sh`，等它输出 `health:` 后再继续；做不到再告诉用户需要先部署后端，不要编造链接。
 
 只有在本机自己跑完整后端、且服务还没启动时，才用 `scripts/setup-backend.ps1` / `scripts/setup-backend.sh`。后端已公网化时跳过所有脚本。
 
