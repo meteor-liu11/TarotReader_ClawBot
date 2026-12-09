@@ -24,11 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 适合已经用 OpenClaw、有自己的 Agent 和模型，只想拿走对话规则和解读方法的人。
 
-下载这两个文件夹里的文件（GitHub 不直接支持单文件夹打包，逐个点开保存到同名目录即可）：
-
-- [tarot-divination/SKILL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/tarot-divination/SKILL.md)
-- [tarot-divination/SOUL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/tarot-divination/SOUL.md)
-- [longnv-style-tarot/SKILL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/longnv-style-tarot/SKILL.md)
+下载已经打好的技能包：[TarotReader-skills-only.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-skills-only.zip)
 
 安装：
 
@@ -41,7 +37,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 适合想用豆包或 WorkBuddy 自带模型、让它每次对话自动拉起本机抽牌服务的人。需要本机能执行命令。
 
-下载：[Download ZIP](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)。需要后端 `src/`、`public/`，以及 `scripts/wake-tarot.*`、`scripts/setup-backend.ps1` 和 `skills/workbuddy-tarot/SKILL.md`。
+下载已经打好的豆包/WorkBuddy 包：[TarotReader-Doubao-WorkBuddy.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-WorkBuddy.zip)
 
 开始：解压后运行 `.\scripts\setup-backend.ps1` 只准备本地后端（**不需要安装 OpenClaw**），再把技能交给豆包工作或 WorkBuddy，然后直接说「帮我抽个今日运势」。详细步骤见 [GUIDE.md](GUIDE.md)。
 

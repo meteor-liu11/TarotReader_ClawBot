@@ -31,6 +31,21 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .work/pages-site
+      - name: Wait for Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            id="$(gh api "repos/${{ github.repository }}/actions/artifacts?name=github-pages" --jq '.artifacts[0].id' 2>/dev/null || true)"
+            if [ -n "$id" ]; then
+              echo "Pages artifact is listed (id=$id)."
+              exit 0
+            fi
+            echo "Waiting for Pages artifact to be listed (attempt $attempt)..."
+            sleep 5
+          done
+          echo "Pages artifact was not listed in time."
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

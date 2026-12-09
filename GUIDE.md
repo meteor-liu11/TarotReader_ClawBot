@@ -25,12 +25,7 @@
 
 **下载内容**：两个技能目录。
 
-GitHub 不能单独打包一个文件夹，请逐个下载这些文件，并在本地建同名目录：
-
-- `skills/tarot-divination/SKILL.md`
-- `skills/tarot-divination/SOUL.md`
-- `skills/longnv-style-tarot/SKILL.md`
-- `skills/longnv-style-tarot/references/source-notes.md`
+下载已经打好的技能包 `dist/TarotReader-skills-only.zip`，解压后按下面的命令安装。
 
 **安装**：
 
@@ -57,7 +52,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 **在豆包工作中的配置**：
 
 1. 打开豆包桌面客户端，切到「工作模式」，执行环境选「本地电脑」。
-2. 解压仓库后运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-backend.ps1`，只准备后端，不装 OpenClaw。
+2. 解压仓库后运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-backend.ps1`，只准备后端，不装 OpenClaw；云电脑用 `bash ./scripts/setup-backend.sh`。
 3. 让豆包在任务中读取 `workbuddy-tarot/SKILL.md`，或把技能内容粘贴为任务背景。
 4. 允许它执行本地 PowerShell 命令。
 

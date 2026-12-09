@@ -47,6 +47,8 @@ if (Test-Path -LiteralPath $EnvFile) {
 }
 
 Write-Host ''
-Write-Host 'Backend is ready. Start it with:' -ForegroundColor Cyan
+Write-Host 'Starting the local backend now ...' -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot 'wake-tarot.ps1')
+Write-Host 'Backend is running. You can also start it later with:' -ForegroundColor Green
 Write-Host '  .\scripts\wake-tarot.ps1'
 Write-Host 'Then let your agent read skills\workbuddy-tarot\SKILL.md.'

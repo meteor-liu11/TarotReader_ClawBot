@@ -7,6 +7,8 @@ description: "在豆包工作 / WorkBuddy 等可执行本地命令的 Agent 里�
 
 本技能让一个能执行本地命令或调用本机 HTTP 接口的 Agent，复用塔罗 ClawBot 的真实抽牌后端。后端负责洗牌、切牌、抽牌和正逆位；Agent 只负责唤醒服务、传递问题、在用户抽完后取回真实牌面并用自己的模型解读。此方式不需要安装 OpenClaw。
 
+运行环境可以是用户自己的电脑，也可以是豆包的云电脑；无论哪种，都需要能访问项目目录和 `127.0.0.1:8787`。首次使用先运行对应的初始化脚本，它会自动安装 Node 并启动后端。
+
 ## 触发条件
 
 - 用户明确要抽牌、占卜、测运势：进入抽牌闭环。
@@ -18,8 +20,16 @@ description: "在豆包工作 / WorkBuddy 等可执行本地命令的 Agent 里�
 
 先运行项目里的唤醒脚本（可重复运行，已在运行时会被复用）：
 
+Windows：
+
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\wake-tarot.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-backend.ps1
+```
+
+Linux / macOS / 豆包云电脑：
+
+```bash
+bash ./scripts/setup-backend.sh
 ```
 
 脚本成功会输出类似 `{"ok":true,"app":"http://127.0.0.1:8787","appLive":true,...}`。如果本机服务已经运行，它会直接复用，不会重复启动。
