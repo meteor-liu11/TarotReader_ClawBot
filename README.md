@@ -4,6 +4,51 @@
 
 牌面由服务端真实决定，AI 只负责把牌讲给你听——不编牌、不换牌。
 
+## 三种使用方式，按需求选
+
+### 方式一：完整自托管，接真实微信
+
+适合想在自己的 Windows 电脑上跑完整链路的人，包括微信入口、Gateway、抽牌服务和解读回传。
+
+下载整个仓库：[Download ZIP](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)
+
+开始：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+接微信后双击 `start-clawbot.bat`，不带参数时默认启动本地模式；需要手机打开抽牌链接时再传入你自己的 GitHub Pages 地址。
+
+### 方式二：只要塔罗技能，装进自己的 Agent
+
+适合已经用 OpenClaw、有自己的 Agent 和模型，只想拿走对话规则和解读方法的人。
+
+下载这两个文件夹里的文件（GitHub 不直接支持单文件夹打包，逐个点开保存到同名目录即可）：
+
+- [tarot-divination/SKILL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/tarot-divination/SKILL.md)
+- [tarot-divination/SOUL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/tarot-divination/SOUL.md)
+- [longnv-style-tarot/SKILL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/longnv-style-tarot/SKILL.md)
+
+安装：
+
+```powershell
+openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
+openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
+```
+
+### 方式三：豆包工作 / WorkBuddy 本地唤醒
+
+适合想用豆包或 WorkBuddy 自带模型、让它每次对话自动拉起本机抽牌服务的人。需要本机能执行命令。
+
+下载：
+
+- [workbuddy-tarot/SKILL.md](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/skills/workbuddy-tarot/SKILL.md)
+- [scripts/wake-tarot.ps1](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/scripts/wake-tarot.ps1)
+- [scripts/wake-tarot.bat](https://raw.githubusercontent.com/meteor-liu11/TarotReader_ClawBot/main/scripts/wake-tarot.bat)
+
+开始：先跑一次 `setup.ps1` 装好后端，再把技能交给豆包工作或 WorkBuddy，然后直接说「帮我抽个今日运势」。详细步骤见 [GUIDE.md](GUIDE.md)。
+
 ## 三步，完成一次占卜
 
 1. 在微信里说一句「帮我抽个十二月运势」，或者说你心里真正想问的事。

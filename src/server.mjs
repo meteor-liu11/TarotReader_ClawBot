@@ -434,7 +434,8 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // 本机 Agent 抽完牌后读取真实牌面（只允许 loopback，不暴露到公网隧道）。
+    // ── 抽牌：用户已在滚轮上点好序号，这里只做「取第几张」──
+    const drawMatch = p.match(/^\/api\/draw\/(.+)$/);
     if (drawMatch && req.method === 'GET') {
       if (!isLoopbackRequest(req)) return json(res, 403, { error: '此接口仅限本机 Agent 调用' });
       const token = decodeURIComponent(drawMatch[1]);
@@ -469,9 +470,6 @@ const server = http.createServer(async (req, res) => {
         })),
       });
     }
-
-    // ── 抽牌：用户已在滚轮上点好序号，这里只做「取第几张」──
-    const drawMatch = p.match(/^\/api\/draw\/(.+)$/);
     if (drawMatch && req.method === 'POST') {
       const s = getSession(decodeURIComponent(drawMatch[1]));
       if (!s) return json(res, 404, { error: '会话不存在' });
