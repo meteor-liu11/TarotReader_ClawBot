@@ -9,21 +9,15 @@ import {
   createSession, getSession, expireSessions, saveDraw, getDraw, saveReading,
   saveShuffle,
   updateReadingDelivery, getReading,
-  historyFor, idempotencyGet, idempotencySet, rateLimit,
+  historyFor, credit, redeemCode, idempotencyGet, idempotencySet, rateLimit,
   applyForAccess, listApplications, DB_PATH,
-  savePendingClarification, getPendingClarification, clearPendingClarification,
-  savePendingQuestion, getPendingQuestion, clearPendingQuestion,
 } from './db.mjs';
 import {
   SPREADS, SPREADS_BY_ID, CARDS, CARDS_BY_ID,
   drawCards, enrichDraw, newSeed, detectIntent, buildNeedCard, pickSpread, formatCardsForMessage,
   cleanQuestion, mixEntropy, shuffleDeck, pickFromDeck, DECK_SIZE,
-  isPeriodFortuneQuestion, detectFortunePeriod, resolvePeriodFortuneAngle, buildPeriodFortuneNeedCard,
-  isAcceptance, isBareDivination, isSmallTalk, maybeDivinationPrompt,
-  computeOrientations,
-  resolveSpread, buildCustomNeedCard, detectCustomSpreadIntent, extractCustomDirection, fallbackCustomSpread,
 } from './tarot.mjs';
-import { renderTemplateReading, normalizeReadingOutput, buildPrompt, callLLM, splitReadingParts, buildSpreadPrompt, parseCustomSpread } from './reading.mjs';
+import { renderTemplateReading, normalizeReadingOutput, buildPrompt, callLLM } from './reading.mjs';
 import { deliverToWechat, gatewayConfig, probeGateway, buildHookPayload } from './gateway.mjs';
 
 // 读取 demo/.env（Node 内置，不需要 dotenv）
@@ -87,12 +81,12 @@ function drawLinkFor(token) {
   const api = new URL(PUBLIC_API_BASE_URL);
   const localApi = ['localhost', '127.0.0.1', '[::1]'].includes(api.hostname);
   const githubPages = page.hostname.endsWith('.github.io');
-  const publicHttpsApi = api.protocol === 'https:'
-    && !api.port && !api.username && !api.password && !api.search && !api.hash;
+  const quickTunnel = api.protocol === 'https:'
+    && api.hostname.endsWith('.trycloudflare.com') && !api.port;
   if (page.protocol !== 'https:' || page.username || page.password || page.search || page.hash) {
     throw new Error('PUBLIC_H5_BASE_URL must be a clean HTTPS page URL.');
   }
-  if ((githubPages && !publicHttpsApi)
+  if ((githubPages && !quickTunnel)
       || (!githubPages && !localApi && api.protocol !== 'https:')
       || api.username || api.password || api.search || api.hash) {
     throw new Error('PUBLIC_API_BASE_URL must be HTTPS (or loopback for local testing).');
@@ -100,12 +94,6 @@ function drawLinkFor(token) {
   page.searchParams.set('token', token);
   page.searchParams.set('api', api.origin);
   return page.toString();
-}
-
-function fortuneAnglePrompt(period) {
-  if (period === 'week') return '你想按周初、周中、周末看节奏，还是按感情、财富、事业、人际等生活领域看？回复「按时间看」或「按领域看」即可。';
-  if (period === 'year') return '你想按季度看年度节奏，还是按感情、财富、事业、人际等生活领域看？回复「按时间看」或「按领域看」即可。';
-  return '你想按上、中、下旬看节奏，还是按感情、财富、事业、人际等生活领域看？回复「按时间看」或「按领域看」即可。';
 }
 
 function isLoopbackRequest(req) {
@@ -148,7 +136,6 @@ async function serveStatic(res, urlPath) {
 async function generateReading({ spreadId, draw, question, needCard }) {
   const mode0 = process.env.READING_MODE ?? 'template';
   let content = null;
-  let parts = null;
   let model = null;
   let mode = mode0;
 
@@ -161,72 +148,49 @@ async function generateReading({ spreadId, draw, question, needCard }) {
         apiKey: process.env.OPENAI_API_KEY,
         baseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
       });
-      content = normalizeReadingOutput(content);
-      parts = splitReadingParts(content);
     } catch (err) {
       logEvent('reading.llm_failed', { error: err.message });
       content = null;
-      parts = null;
     }
   }
-  if (!content || !parts || !parts.length) {
+  if (!content) {
     mode = 'template';
-    const tpl = renderTemplateReading({ draw, spreadId, needCard, question });
-    content = tpl.content;
-    parts = tpl.parts;
+    content = renderTemplateReading({ draw, spreadId, needCard, question }).content;
   }
-  return { content, parts, mode, model };
-}
-
-/** 用户指定方向时，优先让 LLM 设计个性化牌阵；失败或未配置则退回固定兜底。 */
-async function designCustomSpread({ question, direction }) {
-  if (process.env.OPENAI_API_KEY) {
-    try {
-      const prompt = buildSpreadPrompt({ question, direction });
-      const text = await callLLM({
-        prompt,
-        model: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
-        apiKey: process.env.OPENAI_API_KEY,
-        baseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
-      });
-      const parsed = parseCustomSpread(text);
-      if (parsed) return parsed;
-    } catch (err) {
-      logEvent('spread.llm_failed', { error: err.message });
-    }
+  content = normalizeReadingOutput(content);
+  if (!content) {
+    mode = 'template';
+    content = renderTemplateReading({ draw, spreadId, needCard, question }).content;
   }
-  return fallbackCustomSpread(direction);
+  return { content, mode, model };
 }
 
 // ── 投递回微信（慢，放后台）──────────────────────────────
 // 这一跳要等 agent 跑完整轮 LLM 生成，实测 40~90 秒。
 // 如果让 H5 同步等，用户会以为页面卡死 —— 所以放后台，前端轮询状态。
-async function deliverReading({ readingId, session, parts, idempotencyKey }) {
-  const messages = (Array.isArray(parts) && parts.length ? parts : [parts?.[0] ?? ''])
-    .map((m) => String(m ?? '').trim())
-    .filter(Boolean);
+async function deliverReading({ readingId, session, content, idempotencyKey }) {
+  const message = content;
 
-  const notes = [];
-  let allDelivered = messages.length > 0;
-  for (let i = 0; i < messages.length; i++) {
-    const delivery = await deliverToWechat({
-      peerId: session.peer_id,
-      accountId: session.account_id,
-      message: messages[i],
-      idempotencyKey: `${idempotencyKey}_${i + 1}`,
-    });
-    notes.push(delivery.note);
-    if (!delivery.delivered) allDelivered = false;
-    logEvent('gateway.request', {
-      readingId, mode: gatewayConfig().mode, part: i + 1, payload: delivery.request,
-    });
-  }
-
-  updateReadingDelivery(readingId, { delivered: allDelivered, deliveryNote: notes.join(' | ') });
-  logEvent('reading.delivered', {
-    readingId, gatewayMode: gatewayConfig().mode, delivered: allDelivered,
+  const { payload } = buildHookPayload({
+    peerId: session.peer_id,
+    accountId: session.account_id,
+    message,
+    idempotencyKey,
   });
-  return { delivered: allDelivered, note: notes.join(' | ') };
+  logEvent('gateway.request', { readingId, mode: gatewayConfig().mode, payload });
+
+  const delivery = await deliverToWechat({
+    peerId: session.peer_id,
+    accountId: session.account_id,
+    message,
+    idempotencyKey,
+  });
+
+  updateReadingDelivery(readingId, { delivered: delivery.delivered, deliveryNote: delivery.note });
+  logEvent('reading.delivered', {
+    readingId, gatewayMode: delivery.mode, delivered: delivery.delivered,
+  });
+  return delivery;
 }
 
 // ── 事件流（demo 控制台用）──────────────────────────────
@@ -319,38 +283,8 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.text !== 'string' || !body.text.trim()) {
         return json(res, 400, { error: '缺少 text' });
       }
-      if (body.peerId && resolvePeriodFortuneAngle(body.text)
-          && getPendingClarification({
-            channel: body.channel || 'openclaw-weixin',
-            accountId: body.accountId || '', peerId: body.peerId,
-          })) {
-        return json(res, 200, { intent: 'divination', prompt: null });
-      }
-      const classifyPendingQuestion = body.peerId ? getPendingQuestion({
-        channel: body.channel || 'openclaw-weixin',
-        accountId: body.accountId || '', peerId: body.peerId,
-      }) : null;
-      if (classifyPendingQuestion && !isSmallTalk(body.text)
-          && (isAcceptance(body.text) || detectIntent(body.text).intent !== 'divination')) {
-        return json(res, 200, { intent: 'divination', prompt: null });
-      }
       const intent = detectIntent(body.text);
       return json(res, 200, { intent: intent.intent, prompt: intent.prompt ?? null });
-    }
-
-    // 本机只写“待抽问题”并返回承接话术；供 guard 在模型调度前为 maybe_divination 保存上下文。
-    if (p === '/api/agent/offer' && req.method === 'POST') {
-      if (!isLoopbackRequest(req)) return json(res, 403, { error: '此接口仅限本机 Gateway 调用' });
-      const body = await readBody(req, 16_384);
-      const { text = '', peerId, channel = 'openclaw-weixin', accountId = '' } = body;
-      if (!peerId) return json(res, 400, { error: '缺少 peerId（微信用户标识）' });
-      if (typeof text !== 'string' || !text.trim()) return json(res, 400, { error: '缺少 text' });
-      const question = cleanQuestion(text);
-      savePendingQuestion({ channel, accountId, peerId, question });
-      return json(res, 200, {
-        allowed: true, intent: 'maybe_divination', question,
-        reply: maybeDivinationPrompt(question),
-      });
     }
 
     // 本机 Gateway 的真实入站消息；有效请求首次到达时自动开通权限。
@@ -372,15 +306,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { allowed: true, reply: rl.reason });
       }
 
-      const waitingForPeriodAngle = getPendingClarification({ channel, accountId, peerId });
-      const pendingQuestion = getPendingQuestion({ channel, accountId, peerId });
-      const intent = waitingForPeriodAngle && resolvePeriodFortuneAngle(text)
-        ? { intent: 'divination', matched: [], confidence: 'high' }
-        : (pendingQuestion && isSmallTalk(text))
-          ? detectIntent(text)
-        : (pendingQuestion && (isAcceptance(text) || detectIntent(text).intent !== 'divination'))
-          ? { intent: 'divination', matched: [], confidence: 'high' }
-        : detectIntent(text);
+      const intent = detectIntent(text);
       logEvent('inbound.message', { peerId, text, intent: intent.intent });
 
       // 非占卜意图
@@ -393,77 +319,17 @@ const server = http.createServer(async (req, res) => {
 
       // 迷茫但没主动提占卜 → 主动询问（PRD 5.1）
       if (intent.intent === 'maybe_divination') {
-        const pendingMaybeQuestion = cleanQuestion(text);
-        savePendingQuestion({ channel, accountId, peerId, question: pendingMaybeQuestion });
         return json(res, 200, {
           allowed: true, intent: 'maybe_divination', userId: binding.user_id,
-          question: pendingMaybeQuestion, reply: maybeDivinationPrompt(pendingMaybeQuestion),
+          reply: intent.prompt,
         });
       }
 
-      // 周期运势有两种合理视角；先保留原问题并澄清，选择前不创建抽牌会话。
-      let question = cleanQuestion(text);
-      const pending = getPendingClarification({ channel, accountId, peerId });
-      let fortuneAngle = null;
-      if (pending) {
-        fortuneAngle = resolvePeriodFortuneAngle(text);
-        if (!fortuneAngle) {
-          const newPeriod = detectFortunePeriod(question);
-          if (newPeriod) {
-            savePendingClarification({ channel, accountId, peerId, question });
-            return json(res, 200, {
-              allowed: true, intent: 'clarifying', question,
-              reply: fortuneAnglePrompt(newPeriod),
-            });
-          }
-          clearPendingClarification({ channel, accountId, peerId });
-        } else {
-          question = pending.question;
-          clearPendingClarification({ channel, accountId, peerId });
-        }
-      }
-      if (!fortuneAngle && isPeriodFortuneQuestion(question)) {
-        const period = detectFortunePeriod(question);
-        savePendingClarification({ channel, accountId, peerId, question });
-        return json(res, 200, {
-          allowed: true, intent: 'clarifying', question,
-          reply: fortuneAnglePrompt(period),
-        });
-      }
-
-      // 主动提议后用户回复“抽/好”或用细节补充：还原并消费待抽问题。
-      if (pendingQuestion) {
-        if (isAcceptance(text)) {
-          question = pendingQuestion.question;
-        } else if (detectIntent(text).intent === 'divination' && !isBareDivination(text)) {
-          question = cleanQuestion(text);
-        } else {
-          question = `${pendingQuestion.question}；${cleanQuestion(text)}`;
-        }
-        clearPendingQuestion({ channel, accountId, peerId });
-      }
-
-      // 没有具体问题就停下重新确认，不做笼统解读。
-      if (!String(question ?? '').trim() || isBareDivination(question)) {
-        return json(res, 200, {
-          allowed: true, intent: 'clarifying', question: '',
-          reply: '你想问什么具体的事？把问题发给我（比如“我要不要考研”“这段关系接下来会怎样”“最近的工作走向”），我再帮你抽牌。',
-        });
-      }
-
-      let customSpread = null;
-      if (detectCustomSpreadIntent(question)) {
-        const direction = extractCustomDirection(question) || '你指定的方向';
-        customSpread = await designCustomSpread({ question, direction });
-      }
-
-      const needCard = customSpread
-        ? buildCustomNeedCard({ question, customSpread })
-        : fortuneAngle
-          ? buildPeriodFortuneNeedCard(detectFortunePeriod(question), fortuneAngle)
-          : buildNeedCard({ text: question, domain, clues });
-      const spreadId = needCard.spreadId ?? pickSpread(needCard.dimensions, needCard.domain);
-      const spread = resolveSpread(spreadId, needCard);
+      // 占卜意图 → 深挖场景 → 出链接
+      const question = cleanQuestion(text);
+      const needCard = buildNeedCard({ text: question, domain, clues });
+      const spreadId = pickSpread(needCard.dimensions, needCard.domain);
+      const spread = SPREADS_BY_ID.get(spreadId);
 
       const session = createSession({
         userId: binding.user_id, peerId, channel, accountId,
@@ -473,7 +339,7 @@ const server = http.createServer(async (req, res) => {
       const link = drawLinkFor(session.token);
       const dims = needCard.dimensions.join(' / ');
       const reply = [
-        `我会围绕「${question || '你的问题'}」来解读。`,
+        `我梳理了一下：你问的是「${needCard.domain}」这块的事。`,
         needCard.clues.length ? `我注意到的线索：${needCard.clues.join('、')}。` : null,
         `我准备了「${spread.name}」，从 ${needCard.dimensions.length} 个角度看：${dims}。`,
         ``,
@@ -533,16 +399,17 @@ const server = http.createServer(async (req, res) => {
       if (s.status === 'expired') return json(res, 410, { error: '这个链接已经过期了，回微信重新发一次「抽塔罗」就好' });
       if (s.status === 'consumed') return json(res, 409, { error: '这个链接已经用过了，回微信重新发一次「抽塔罗」' });
 
-      const needCard = JSON.parse(s.need_card);
-      const spread = resolveSpread(s.spread_id, needCard);
+      const spread = SPREADS_BY_ID.get(s.spread_id);
       return json(res, 200, {
         status: s.status,
         deckSize: DECK_SIZE,
         question: s.question,
-        needCard,
+        needCard: JSON.parse(s.need_card),
         spread,
         expiresAt: s.expires_at,
         remainingMs: Math.max(0, s.expires_at - now()),
+        creditCost: spread.creditCost,
+        userCredits: getUser(s.user_id).credits,
       });
     }
 
@@ -565,13 +432,8 @@ const server = http.createServer(async (req, res) => {
       const seed = newSeed();
       const effective = mixEntropy(seed, entropy);
       const deck = shuffleDeck(effective, s.spread_id);
-      const orientations = computeOrientations({
-        seed: effective,
-        rounds: entropy.rounds ?? 0,
-        cuts: Array.isArray(entropy.picks) ? entropy.picks : (entropy.cutPile != null ? [entropy.cutPile] : []),
-      });
 
-      saveShuffle(s.token, { seed, deck, entropy, orientations });
+      saveShuffle(s.token, { seed, deck, entropy });
       logEvent('shuffle.done', {
         token: s.token.slice(0, 8),
         rounds: entropy.rounds ?? 0,
@@ -589,6 +451,40 @@ const server = http.createServer(async (req, res) => {
 
     // ── 抽牌：用户已在滚轮上点好序号，这里只做「取第几张」──
     const drawMatch = p.match(/^\/api\/draw\/(.+)$/);
+    if (drawMatch && req.method === 'GET') {
+      // token 本身就是能力凭证；允许同会话浏览器在响应丢失时读回已保存牌面。
+      const token = decodeURIComponent(drawMatch[1]);
+      const s = getSession(token);
+      if (!s) return json(res, 404, { error: '会话不存在' });
+      const drawRowGet = db.prepare(
+        'SELECT * FROM draws WHERE session_token = ? ORDER BY created_at DESC LIMIT 1',
+      ).get(token);
+      if (!drawRowGet) return json(res, 404, { error: '还没有抽牌记录' });
+      const draw = JSON.parse(drawRowGet.cards);
+      const spread = SPREADS_BY_ID.get(s.spread_id);
+      const enriched = enrichDraw(draw, s.spread_id);
+      return json(res, 200, {
+        ok: true,
+        drawId: drawRowGet.id,
+        question: s.question,
+        spreadId: s.spread_id,
+        spread,
+        cards: enriched.map((c) => ({
+          positionIndex: c.positionIndex,
+          position: c.position,
+          positionLabel: c.positionLabel,
+          cardId: c.cardId,
+          name: c.name,
+          nameEn: c.nameEn,
+          reversed: c.reversed,
+          keywords: c.keywords,
+          img: c.img,
+          arcana: c.arcana,
+          suit: c.suit,
+          pickIndex: c.pickIndex,
+        })),
+      });
+    }
     if (drawMatch && req.method === 'POST') {
       const s = getSession(decodeURIComponent(drawMatch[1]));
       if (!s) return json(res, 404, { error: '会话不存在' });
@@ -600,23 +496,19 @@ const server = http.createServer(async (req, res) => {
         return json(res, 409, { error: '该会话已抽过牌或已失效' });
       }
 
-      const needCard = JSON.parse(s.need_card);
-      const spread = resolveSpread(s.spread_id, needCard);
+      const spread = SPREADS_BY_ID.get(s.spread_id);
 
       // 没走过洗牌阶段就自动补一个（兼容旧流程与自动化测试）
       let sess = s;
       if (!sess.deck) {
         const seed0 = newSeed();
-        const effective0 = mixEntropy(seed0, {});
-        const deck0 = shuffleDeck(effective0, s.spread_id);
-        const orientations0 = computeOrientations({ seed: effective0, rounds: 0, cuts: [] });
-        sess = saveShuffle(s.token, { seed: seed0, deck: deck0, entropy: {}, orientations: orientations0 });
+        const deck0 = shuffleDeck(mixEntropy(seed0, {}), s.spread_id);
+        sess = saveShuffle(s.token, { seed: seed0, deck: deck0, entropy: {} });
       }
 
       const body = await readBody(req).catch(() => ({}));
       const deck = JSON.parse(sess.deck);
       const seed = sess.seed;
-      const orientations = sess.orientations ? JSON.parse(sess.orientations) : [];
 
       // 用户点选的序号；没给就按顺序取前 n 张
       let picks = Array.isArray(body.picks) ? body.picks.map(Number) : null;
@@ -633,7 +525,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 400, { error: `序号必须在 1–${DECK_SIZE} 之间` });
       }
 
-      const raw = pickFromDeck(deck, picks, orientations);
+      const raw = pickFromDeck(deck, picks, seed);
       const drawId = saveDraw({
         sessionToken: s.token, userId: s.user_id, spreadId: s.spread_id, seed,
         cards: raw.map((c) => ({
@@ -645,37 +537,9 @@ const server = http.createServer(async (req, res) => {
 
       logEvent('draw.created', { drawId, spreadId: s.spread_id, seed: seed.slice(0, 8), picks });
 
-      const enriched = enrichDraw(raw, spread);
+      const enriched = enrichDraw(raw, s.spread_id);
       return json(res, 200, {
         drawId, seed, spread,
-        cards: enriched.map((c) => ({
-          positionIndex: c.positionIndex, position: c.position, positionLabel: c.positionLabel,
-          cardId: c.cardId, name: c.name, nameEn: c.nameEn, reversed: c.reversed,
-          keywords: c.keywords, img: c.img, arcana: c.arcana, suit: c.suit,
-          pickIndex: c.pickIndex,
-        })),
-      });
-    }
-
-    // 读取已保存的真实牌面：Agent 在用户说「抽好了」后调用。
-    if (drawMatch && req.method === 'GET') {
-      const token = decodeURIComponent(drawMatch[1]);
-      const s = getSession(token);
-      if (!s) return json(res, 404, { error: '会话不存在或链接已失效' });
-      const drawRow = db.prepare(
-        'SELECT * FROM draws WHERE session_token = ? ORDER BY created_at DESC LIMIT 1',
-      ).get(s.token);
-      if (!drawRow) return json(res, 404, { error: '还没有抽牌记录' });
-
-      const needCard = JSON.parse(s.need_card);
-      const spread = resolveSpread(s.spread_id, needCard);
-      const raw = JSON.parse(drawRow.cards);
-      const enriched = enrichDraw(raw, spread);
-      return json(res, 200, {
-        drawId: drawRow.id,
-        seed: s.seed,
-        question: s.question,
-        spread,
         cards: enriched.map((c) => ({
           positionIndex: c.positionIndex, position: c.position, positionLabel: c.positionLabel,
           cardId: c.cardId, name: c.name, nameEn: c.nameEn, reversed: c.reversed,
@@ -737,7 +601,7 @@ const server = http.createServer(async (req, res) => {
       // 投递回微信放在后台跑，不阻塞用户页面
       deliverReading({
         readingId, session: s,
-        parts: gen.parts,
+        content: gen.content,
         idempotencyKey,
       }).catch((err) => {
         updateReadingDelivery(readingId, { delivered: false, deliveryNote: `后台投递异常：${err.message}` });
@@ -762,6 +626,7 @@ const server = http.createServer(async (req, res) => {
       const user = getUser(s.user_id);
       return json(res, 200, {
         userId: user.id,
+        credits: user.credits,
         history: historyFor(user.id, 20).map((h) => ({
           id: h.id, spreadId: h.spread_id, question: h.question,
           createdAt: h.created_at, hasReading: Boolean(h.content),
