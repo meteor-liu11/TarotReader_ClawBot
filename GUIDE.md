@@ -48,7 +48,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 **下载**：`dist/TarotReader-Doubao-agent.zip`（根目录放 `plugin.json`，含 `skills/workbuddy-tarot/SKILL.md`）。
 
-**上传**：进入豆包/飞书开放平台，创建插件后到「上传资源」上传这个 ZIP。校验规则是插件根目录必须直接放 `plugin.json`，`SKILL.md` 放在 `skills/<技能名>/` 下。
+**上传**：进入豆包/飞书开放平台创建项目时，类型必须选「普通插件」（Skill/MCP），**不要选「定制工作台」或「应用插件」**。创建后到「上传资源」上传这个 ZIP。校验规则是插件根目录必须直接放 `plugin.json`，`SKILL.md` 放在 `skills/<技能名>/` 下。如果报 `ZIP does not declare a workbench`，说明项目类型选成了「定制工作台」，换一个「普通插件」项目重传即可。
 
 **使用**：上传并发布后，在豆包工作里启用该插件；执行环境选「本地电脑」，对豆包说「帮我抽个今日运势」。如果后端不在本机，先设置 `TAROT_BACKEND_URL` 指向可用地址。
 

@@ -39,7 +39,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 豆包和 WorkBuddy 的插件清单位置不同，请按平台下载对应包，不要混用：
 
-- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台的「上传资源」上传；插件包根目录必须放 `plugin.json`。
+- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台创建「普通插件」项目后到「上传资源」上传（不要选「定制工作台」）；插件包根目录必须放 `plugin.json`。
 - WorkBuddy：下载 [TarotReader-WorkBuddy-plugin.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-plugin.zip)，用 `codebuddy --plugin-dir` 或 `/plugin install` 加载；清单在 `.codebuddy-plugin/plugin.json`。
 
 两个包都只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
