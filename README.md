@@ -1,134 +1,71 @@
 # 塔罗 ClawBot
 
-把“微信提问 → 网页抽牌 → 数据回传 → AI 解读 → 回微信”做成一个可自托管的开源塔罗机器人。牌面由服务端真实决定，AI 只负责解读，不编牌、不换牌。
+一个住在你微信里的塔罗师：你说出想问的事，它发来一个专属抽牌链接；你亲手洗牌、切牌、抽牌，牌面揭开后，一段只属于你的解读会发回微信。
 
-面向两类用户：
+牌面由服务端真实决定，AI 只负责把牌讲给你听——不编牌、不换牌。
 
-- 想快速本地体验完整抽牌闭环的用户：一条命令即可，不需要 API Key。
-- 想接入真实微信、用自己的模型 API 运行的用户：按下方进阶说明自托管。
+## 三步，完成一次占卜
 
-## 特性
+1. 在微信里说一句「帮我抽个十二月运势」，或者说你心里真正想问的事。
+2. 点开它发来的链接，跟着手指把牌洗开、切好、抽出来。
+3. 选齐后牌面一起揭开，解读自动发回微信，你直接回对话看。
 
-- 完整抽卡仪式：洗牌、切牌、选牌，选齐后由服务端统一翻牌。
-- 真实牌面：78 张牌、牌阵、正逆位都由后端决定并落库，AI 无法伪造。
-- 自带模型接口：不写死任何厂商，OpenAI、DeepSeek 等 OpenAI 兼容接口都能用。
-- 零 npm 依赖：后端使用 Node 内置 `node:sqlite` 和 `node:http`，无需 `npm install`。
-- 无付费点数系统：用户配置自己的模型 API，成本可控。
-- 技能可独立安装：不装后端也能把塔罗技能放进自己的 OpenClaw Agent。
+<!-- 演示动图占位：把录制好的 docs/demo.gif 放到这里
+![塔罗 ClawBot 演示](docs/demo.gif)
+建议录一段 10 秒：微信发问 → 点链接 → 洗牌切牌 → 选牌翻面 → 解读回微信 -->
 
-## 快速开始（Windows）
+## 它为什么像一次真实的占卜
 
-从 GitHub 下载本仓库 ZIP 并解压，然后在解压后的项目根目录打开 PowerShell，运行：
+- **洗牌跟着手指走**：不是点一下随机生成，牌堆会顺着你的拖动散开、打转，洗得越久，结果越不一样。
+- **切牌有分量**：拖动杠杆决定切多少张，切下去的厚度、角度都进入这次牌序。
+- **抽牌可以反悔**：轻触先预选，确认后才落位，也能撤回重选；所有牌背朝上，选齐才一起揭开。
+- **你的手势真的影响结果**：洗牌时长、切牌位置、点选顺序都会被折进随机种子并落库。结果可复现、可审计，但 AI 全程碰不到牌堆。
+
+## 它会听你问什么
+
+它不只会机械发链接。先判断你是在明确占卜、单纯倾诉，还是想问一个还没确定的结果；需要时会像真人塔罗师一样，先问清关系、进展和你在意什么，再给你挑牌阵。
+
+能看懂的话题和牌阵包括：
+
+- 感情、桃花、复合、选择、自我探索
+- 事业、财运、日常指引
+- 单张指引、三牌时间流、四维关系、五维事业
+- 马蹄形牌阵、凯尔特十字
+- 月运势、周运势、年运势，可按时间线或生活领域拆开看
+- 你也可以说「从事业和感情两个角度看这件事」，让它给你排一个专属牌阵
+
+## 真实、可审计、不编牌
+
+- 完整 78 张塔罗牌库，牌阵位置、正逆位都由服务端决定并保存。
+- 抽牌种子来自安全随机源，洗牌手势一起落库，同一局可以复核。
+- 每次链接都是一次性 token，10 分钟过期，用完即失效。
+- 你的 API Key、聊天内容都留在本机，不进入仓库。
+
+## 自带模型，按需付费
+
+不绑定任何厂商。配置一个 OpenAI 兼容接口就能用，DeepSeek、OpenAI 或其它支持 `/v1/chat/completions` 的服务都可以。
+
+没有 API Key 也能跑：内置离线解读模板，先体验完整流程，再决定接哪个模型。
+
+## 开源与自托管
+
+这是开源项目，你可以自己跑一个。Windows 用户一条命令启动本地演示：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -TemplateOnly
 ```
 
-脚本会检查并安装 Node.js 与 OpenClaw，初始化本地状态，安装两个塔罗技能，并启动本地演示。`-TemplateOnly` 使用内置解读，不需要 API Key，也不会花钱。
+然后打开 http://127.0.0.1:8787/ 体验完整抽牌闭环。要接真实微信，安装微信插件并配置自己的模型即可，详见 [SETUP.md](SETUP.md)。
 
-启动后打开：
-
-```text
-http://127.0.0.1:8787/
-```
-
-按页面提示走一遍“放行 → 抽牌 → 洗牌 → 切牌 → 选牌 → 翻牌 → 解读”即可。
-
-也可以直接运行：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
-```
-
-此时脚本会交互式询问你的 OpenAI 兼容 API Base URL、Key 和模型名，例如 DeepSeek：
-
-```text
-API base URL: https://api.deepseek.com
-Model name:   deepseek-chat
-```
-
-## 配置自己的模型 API
-
-`setup.ps1` 会生成一个 `.env` 文件（已加入 `.gitignore`）。其中关键项是：
-
-```text
-GATEWAY_MODE=mock
-READING_MODE=template
-OPENAI_API_KEY=
-OPENAI_BASE_URL=https://api.openai.com/v1
-OPENAI_MODEL=gpt-4o-mini
-```
-
-- `READING_MODE=template`：离线使用内置解读。
-- `READING_MODE=llm`：调用你填写的 OpenAI 兼容接口。
-- `GATEWAY_MODE=mock`：本地演示模式，不真的发微信。
-
-## 接真实微信（进阶）
-
-本地演示跑通后，接真实微信还需要三步，`setup.ps1` 不会自动扫码：
-
-1. 安装腾讯微信插件并扫码登录。
-2. 给 `tarot` Agent 配置一个聊天模型。
-3. 启动 Gateway 并把业务服务切换到真实网关模式。
-
-这一步涉及账号、渠道和公网入口，建议在独立环境中完成。Windows 自托管启动器：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-stack.ps1 -LocalOnly
-```
-
-配置完成后，日常使用双击 `start-clawbot.bat` 即可：不带参数时会启动 Gateway 和
-本地后端；要生成可分享给手机的抽牌链接时，再传入你自己的 GitHub Pages 地址：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-stack.ps1 -PagesBaseUrl https://<your-account>.github.io/<repo>/
-```
-
-公网模式需要 Cloudflare Tunnel 或 ngrok，并对应修改 GitHub Pages 地址。启动器会自动寻找 `node`、`openclaw` 和状态目录；如使用自定义位置，可设置：
-
-```powershell
-$env:TAROT_NODE_PATH = 'C:\path\to\node.exe'
-$env:TAROT_OPENCLAW_CMD = 'C:\path\to\openclaw.cmd'
-$env:TAROT_OPENCLAW_STATE_DIR = 'C:\path\to\.openclaw'
-```
-
-## 单独安装塔罗技能
-
-只想把技能放进自己的 Agent，不装后端：
+只想把塔罗技能放进自己的 OpenClaw Agent，不装后端：
 
 ```powershell
 openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
 openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
 ```
 
-详细说明见 [skills/README.md](skills/README.md)。
+详见 [skills/README.md](skills/README.md)。
 
-## 卸载
+## 隐私与边界
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
-```
-
-卸载脚本默认只清理本项目创建的内容，不会删除你原本就存在的 OpenClaw 配置或其他 Agent。只有需要彻底重置时才使用 `-ForceAll`。
-
-## 目录
-
-```text
-skills/                可单独安装的两个塔罗技能
-src/                   抽牌后端（Node 内置 sqlite/http，零依赖）
-public/                H5 抽卡页面与牌面
-scripts/               安装、启动、诊断与自托管脚本
-agent/                 OpenClaw Agent 与入站 guard 配置
-setup.ps1              一键安装脚本
-uninstall.ps1          安全卸载脚本
-```
-
-## 隐私与安全
-
-- API Key、Hooks token 等密钥只写入本地 `.env` 或 OpenClaw 状态目录，不进入 Git。
-- 后端默认只监听 `127.0.0.1`；公网模式通过隧道转发必要 API，不直接暴露业务端口。
-- 抽牌会话使用一次性 token，消费后失效。
-
-## 现状与免责声明
-
-这是一个正在迭代的 MVP：本地演示和真实微信链路都已跑通，但真实微信接入仍需按官方文档完成插件与账号配置。塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。
+塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。牌面是确定的，解读是开放的；现实永远比牌面更值得你认真对待。
