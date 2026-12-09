@@ -33,6 +33,8 @@ metadata:
 - 不可用，且当前目录或上一级有 `scripts/cloud-start.sh`：如果它是 git 仓库，先 `git pull --ff-only`，再运行 `bash scripts/cloud-start.sh`，等它输出 `health:` 后再继续。云电脑是临时沙箱，每次新会话都可能要重新拉起一次。
 - 不可用且没有项目目录：如果环境能联网和 git，先 `git clone --depth 1 https://github.com/meteor-liu11/TarotReader_ClawBot.git`，进入目录运行 `bash scripts/cloud-start.sh`，等它输出 `health:` 后再继续；做不到再告诉用户需要先部署后端，不要编造链接。
 
+如果仓库里的 `scripts/cloud-start.sh` 缺少 `validate_tunnel`（旧版会把 `*.app.lhr.life` 当成隧道），用本技能目录下的 `scripts/cloud-start.sh` 覆盖它再运行。只使用脚本打印的 `public base` 生成链接；不要自己拼隧道域名，也不要把 `*.app.lhr.life` 当入口。
+
 只有在本机自己跑完整后端、且服务还没启动时，才用 `scripts/setup-backend.ps1` / `scripts/setup-backend.sh`。后端已公网化时跳过所有脚本。
 
 ## 第 2 步：创建会话并拿到抽牌链接
