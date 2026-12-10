@@ -2,7 +2,22 @@
 
 一个住在你微信里的塔罗师：你说出想问的事，它发来一个专属抽牌链接；你亲手洗牌、切牌、抽牌，牌面揭开后，一段只属于你的解读会发回微信。
 
-牌面由服务端真实决定，AI 只负责把牌讲给你听——不编牌、不换牌。
+**牌面由服务端真实决定，AI 只负责把牌讲给你听——不编牌、不换牌。**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f5e.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-zero--dependency-2f6f5e.svg)](#开源与自托管)
+[![H5](https://img.shields.io/badge/H5-live%20demo-2f6f5e.svg)](https://meteor-liu11.github.io/TarotReader_ClawBot/)
+[![entry](https://img.shields.io/badge/entry-WeChat%20%2B%20Doubao-2f6f5e.svg)](#三种使用方式按需求选)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/demo-shuffle.gif" width="230" alt="洗牌跟着手指散开"><br><sub>洗牌跟着手指散开</sub></td>
+    <td align="center"><img src="docs/assets/demo-cut.gif" width="230" alt="拖动杠杆切牌"><br><sub>切多少，你说了算</sub></td>
+    <td align="center"><img src="docs/assets/demo-reveal.gif" width="230" alt="选齐后一起翻牌"><br><sub>选齐四张才一起翻开</sub></td>
+  </tr>
+</table>
+
+不用下载，先在浏览器里抽一把：[在线抽牌页](https://meteor-liu11.github.io/TarotReader_ClawBot/)（纯 H5 前端；接真实微信、看下面的完整自托管）。
 
 ## 下载前先分清两样东西
 
@@ -61,10 +76,6 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 1. 在微信里说一句「帮我抽个十二月运势」，或者说你心里真正想问的事。
 2. 点开它发来的链接，跟着手指把牌洗开、切好、抽出来。
 3. 选齐后牌面一起揭开，解读自动发回微信，你直接回对话看。
-
-<!-- 演示动图占位：把录制好的 docs/demo.gif 放到这里
-![塔罗 ClawBot 演示](docs/demo.gif)
-建议录一段 10 秒：微信发问 → 点链接 → 洗牌切牌 → 选牌翻面 → 解读回微信 -->
 
 ## 它为什么像一次真实的占卜
 
