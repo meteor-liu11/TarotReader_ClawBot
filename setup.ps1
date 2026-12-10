@@ -108,9 +108,9 @@ if ($LASTEXITCODE -ne 0) {
   }
 }
 $skillMain = Join-Path $Root 'skills\tarot-divination'
-$skillMethod = Join-Path $Root 'skills\longnv-style-tarot'
+$skillMethod = Join-Path $Root 'skills\case-tarot'
 Run-OpenClaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
-Run-OpenClaw @('skills','install',$skillMethod,'--agent','tarot','--as','longnv-style-tarot','--force')
+Run-OpenClaw @('skills','install',$skillMethod,'--agent','tarot','--as','case-tarot','--force')
 
 # 5. Model API for readings
 Step '5' 'Configuring the reading model'

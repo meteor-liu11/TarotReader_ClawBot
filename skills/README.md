@@ -19,7 +19,7 @@
 openclaw skills install ./skills/tarot-divination --agent your-agent --as tarot-divination --force
 ```
 
-## 2. `longnv-style-tarot` —— 图像优先的解牌方法
+## 2. `case-tarot` —— 图像优先的解牌方法
 
 负责：先看牌面图像、把多张牌读成一段情境、用牌组关系校准单牌、逆位不机械反义。
 这是“怎么解读”的方法层，可以单独用在你自己的塔罗 agent 里（只要你能提供真实牌名/牌位/正逆位）。
@@ -27,10 +27,10 @@ openclaw skills install ./skills/tarot-divination --agent your-agent --as tarot-
 安装：
 
 ```powershell
-openclaw skills install ./skills/longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
+openclaw skills install ./skills/case-tarot --agent your-agent --as case-tarot --force
 ```
 
-两个技能建议一起装：`tarot-divination` 管流程，`longnv-style-tarot` 管解读方法。
+两个技能建议一起装：`tarot-divination` 管流程，`case-tarot` 管解读方法。
 
 ## 3. `workbuddy-tarot` —— 豆包工作 / WorkBuddy 本地唤醒版
 
@@ -43,5 +43,5 @@ openclaw skills install ./skills/longnv-style-tarot --agent your-agent --as long
 
 ## 许可证与来源
 
-- `longnv-style-tarot` 是一份方法提炼，不是任何创作者的官方教程、授权分身或逐字复刻；来源说明见 `longnv-style-tarot/references/source-notes.md`。
+- `case-tarot` 由作者根据自己的塔罗实践和约 800 个真实案例总结提炼；方法与来源见 `case-tarot/references/method-notes.md`。
 - 塔罗牌义与解读属反思/娱乐性质，不构成医疗、法律、投资等专业建议。

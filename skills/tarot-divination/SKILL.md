@@ -5,7 +5,7 @@ description: "塔罗 ClawBot 的微信抽牌闭环与输出规则。用户明确
 
 # Tarot ClawBot：占卜闭环
 
-本 Skill 负责 OpenClaw tarot Agent 的对话流程、真实抽牌边界和解读格式。它不会自行抽牌，也不会自动改变 ClawBot 后端 `reading.mjs` 的生成模式；后端实际如何生成解读取决于本机 `READING_MODE` 配置。只有解读任务确实交给 tarot Agent 时，本 Skill 和 `longnv-style-tarot` 才能直接指导该次解读。
+本 Skill 负责 OpenClaw tarot Agent 的对话流程、真实抽牌边界和解读格式。它不会自行抽牌，也不会自动改变 ClawBot 后端 `reading.mjs` 的生成模式；后端实际如何生成解读取决于本机 `READING_MODE` 配置。只有解读任务确实交给 tarot Agent 时，本 Skill 和 `case-tarot` 才能直接指导该次解读。
 
 ## 触发与不触发
 
@@ -35,7 +35,7 @@ description: "塔罗 ClawBot 的微信抽牌闭环与输出规则。用户明确
 
 - 抽牌页面和后端负责真实牌序、牌阵位置、正逆位、会话 token 与回调。Agent 不得增减、替换或猜测回传中的牌。
 - 当前项目的 `reading.mjs` 可以按后端配置使用模板或后端 LLM 生成解读并回传微信。OpenClaw 的 Agent Skill **不会自动进入** `reading.mjs` 的提示词，也不会单靠安装 Skill 把后端切换为 LLM 模式。
-- 若收到的回注已经包含解读正文，直接按渠道流程交付，不再重复生成一份。若回注只含真实牌名、位置、正逆位而要求 tarot Agent 解释，才使用本 Skill 的解读输出结构（多牌按“判断—整体判断—逐张—总结”，单牌五段），并同时按 `longnv-style-tarot` 的图像叙事方法思考。
+- 若收到的回注已经包含解读正文，直接按渠道流程交付，不再重复生成一份。若回注只含真实牌名、位置、正逆位而要求 tarot Agent 解释，才使用本 Skill 的解读输出结构（多牌按“判断—整体判断—逐张—总结”，单牌五段），并同时按 `case-tarot` 的图像叙事方法思考。
 - 后端/网关不可用或链接没有生成时，明确说明当前未能建立抽牌；不以模型知识、记忆或随机数补牌，也不伪造链接或“已完成”状态。
 
 ## 解读安全边界

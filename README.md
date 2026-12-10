@@ -107,7 +107,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 ```powershell
 openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
+openclaw skills install .\skills\case-tarot --agent your-agent --as case-tarot --force
 ```
 
 ### 方式三：豆包工作 / WorkBuddy 插件包
@@ -150,7 +150,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -TemplateOnly
 
 ```powershell
 openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
+openclaw skills install .\skills\case-tarot --agent your-agent --as case-tarot --force
 ```
 
 详见 [skills/README.md](skills/README.md)。
