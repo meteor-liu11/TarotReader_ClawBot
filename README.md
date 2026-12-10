@@ -1,12 +1,42 @@
-# 塔罗 ClawBot 🃏
+<div align="center">
 
-**一个住在你手机里的塔罗师。** 你可以把它安在微信里、豆包里，或者 WorkBuddy 里——想抽的时候，在对话里说出你的问题，它发来一个专属链接；你亲手洗牌、切牌、抽牌，牌面揭开后回到对话窗口，一段只属于你的解读就来了。
+<h1>塔罗 ClawBot 🃏</h1>
 
-> 牌面由服务端真实决定，AI 只负责把牌讲给你听——**不编牌、不换牌**。
+<p><strong>一个住在你手机里的塔罗师。</strong> 你可以把它安在微信里、豆包里，或者 WorkBuddy 里——想抽的时候，在对话里说出你的问题，它发来一个专属链接；你亲手洗牌、切牌、抽牌，牌面揭开后回到对话窗口，一段只属于你的解读就来了。</p>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f5e.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-zero--dependency-2f6f5e.svg)](#开源与自托管)
-[![entry](https://img.shields.io/badge/entry-WeChat%20%2B%20Doubao-2f6f5e.svg)](#三种使用方式按需求选)
+<p>牌面由服务端真实决定，AI 只负责把牌讲给你听——<strong>不编牌、不换牌</strong>。</p>
+
+<br>
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f5e.svg?style=flat-square)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/meteor-liu11/TarotReader_ClawBot.svg?style=flat-square)](https://github.com/meteor-liu11/TarotReader_ClawBot/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/meteor-liu11/TarotReader_ClawBot.svg?style=flat-square)](https://github.com/meteor-liu11/TarotReader_ClawBot/network/members)
+[![entry: WeChat + Doubao](https://img.shields.io/badge/entry-WeChat%20%2B%20Doubao-2f6f5e.svg?style=flat-square)](#三种使用方式按需求选)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-ff69b4.svg?style=flat-square)](https://github.com/meteor-liu11/TarotReader_ClawBot/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
+
+<br>
+
+[💬 提建议](https://github.com/meteor-liu11/TarotReader_ClawBot/issues/new?labels=enhancement) · [🐛 报问题](https://github.com/meteor-liu11/TarotReader_ClawBot/issues/new?labels=bug)
+
+</div>
+
+<details>
+<summary>📖 目录</summary>
+
+- [它是怎么陪你抽一次的](#它是怎么陪你抽一次的)
+- [它为什么像一次真实的占卜](#它为什么像一次真实的占卜)
+- [它不会只甩一种牌阵给你](#它不会只甩一种牌阵给你)
+- [解读是什么样的](#解读是什么样的)
+- [三种使用方式，按需求选](#三种使用方式按需求选)
+- [真实、可审计、不编牌](#真实可审计不编牌)
+- [自带模型，按需付费](#自带模型按需付费)
+- [开源与自托管](#开源与自托管)
+- [隐私与边界](#隐私与边界)
+- [License](#license)
+
+</details>
+
+---
 
 ## 它是怎么陪你抽一次的
 
@@ -121,3 +151,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 ## 隐私与边界
 
 塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。牌面是确定的，解读是开放的；现实永远比牌面更值得你认真对待。
+
+## License
+
+本项目采用 [MIT License](LICENSE)。
