@@ -41,7 +41,23 @@ openclaw skills install ./skills/case-tarot --agent your-agent --as case-tarot -
 这个技能需要和仓库里的后端脚本一起用，单独装它只有对话规则，没有真实抽牌能力。
 把它复制到豆包工作或 WorkBuddy 的用户技能目录，或直接让 Agent 阅读本文件。
 
+## 4. `tarot-card-meanings` —— 78 张牌的单牌牌义与解读角度
+
+负责：回答“这张牌代表什么、在当前问题里怎么读”。按“母题 / 正位 / 逆位 / 读它”的正逻辑组织，覆盖 22 张大阿卡纳和 56 张小阿卡纳（权杖、圣杯、宝剑、星币）。
+
+- `SKILL.md`：使用规则（正逻辑、先牌义后角度、只取需要的条目）。
+- `references/cards.md`：78 张牌的完整牌义索引。
+
+它不负责抽牌、选牌阵或整段解读编排，和解读方法层（`case-tarot`）配合使用；需要确认某张牌的含义时，只读取对应条目。
+
+安装：
+
+```powershell
+openclaw skills install ./skills/tarot-card-meanings --agent your-agent --as tarot-card-meanings --force
+```
+
 ## 许可证与来源
 
 - `case-tarot` 由作者根据自己的塔罗实践和约 800 个真实案例总结提炼；方法与来源见 `case-tarot/references/method-notes.md`。
+- `tarot-card-meanings` 以韦特体系为主，按正逻辑整理 78 张牌的通用牌义与解读角度。
 - 塔罗牌义与解读属反思/娱乐性质，不构成医疗、法律、投资等专业建议。
