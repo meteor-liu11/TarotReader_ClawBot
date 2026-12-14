@@ -5,7 +5,8 @@
 param(
   [switch]$TemplateOnly,
   [switch]$SkipNodeInstall,
-  [switch]$SkipOpenClawInstall
+  [switch]$SkipOpenClawInstall,
+  [switch]$NonInteractive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,6 +22,7 @@ function Step([string]$n, [string]$msg) {
 }
 
 function Ask([string]$prompt, [string]$default) {
+  if ($NonInteractive) { return $default }
   if ($default) {
     $answer = Read-Host ("{0} (default: {1})" -f $prompt, $default)
     if ([string]::IsNullOrWhiteSpace($answer)) { return $default }
