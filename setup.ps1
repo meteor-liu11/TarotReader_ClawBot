@@ -31,12 +31,12 @@ function Ask([string]$prompt, [string]$default) {
   return (Read-Host $prompt)
 }
 
-function Run-OpenClaw([string[]]$Args) {
+function Run-OpenClaw([string[]]$OpenClawArgs) {
   $oc = Get-Command openclaw -ErrorAction SilentlyContinue
   if (-not $oc) { throw 'openclaw CLI is not available on PATH.' }
-  & $oc.Source @Args
+  & $oc.Source @OpenClawArgs
   if ($LASTEXITCODE -ne 0) {
-    throw ("openclaw command failed: openclaw " + ($Args -join ' '))
+    throw ("openclaw command failed: openclaw " + ($OpenClawArgs -join ' '))
   }
 }
 
