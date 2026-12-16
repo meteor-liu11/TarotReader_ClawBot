@@ -31,7 +31,7 @@
 
 ```powershell
 openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\case-tarot --agent your-agent --as case-tarot --force
+openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
 ```
 
 说明：只装技能不会获得真实抽牌能力；真实牌面仍需本仓库后端或你自己的抽牌服务。
@@ -54,9 +54,15 @@ openclaw skills install .\skills\case-tarot --agent your-agent --as case-tarot -
 
 ### WorkBuddy
 
-**下载**：`dist/TarotReader-WorkBuddy-plugin.zip`（清单在 `.codebuddy-plugin/plugin.json`，`skills/` 在插件根目录）。
+WorkBuddy 有两个入口，按你用的地方选：
 
-**安装**：解压后任选一种：
+**A. WorkBuddy 技能/插件上传入口（要求文件夹或 zip 含 `SKILL.md`）**
+
+下载 `dist/TarotReader-WorkBuddy-skill.zip`。解压后根目录就是 `SKILL.md`（YAML 头包含 `name: workbuddy-tarot` 和 `description`）和 `scripts/cloud-start.sh`，把解压出的整个文件夹或这个 zip 直接上传即可。
+
+**B. WorkBuddy Code CLI 插件**
+
+下载 `dist/TarotReader-WorkBuddy-plugin.zip`（清单在 `.codebuddy-plugin/plugin.json`，`skills/` 在插件根目录）。解压后任选一种：
 
 ```bash
 codebuddy --plugin-dir ./解压目录
