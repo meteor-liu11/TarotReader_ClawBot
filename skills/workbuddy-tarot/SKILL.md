@@ -1,6 +1,11 @@
 ---
 name: workbuddy-tarot
+version: 0.3.1
 description: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路。用户要求抽牌、占卜或测运势时使用；负责向塔罗后端创建会话、把抽牌链接发到当前对话、在用户抽完后读取真实牌面并解读。"
+description_zh: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路：唤醒后端、生成抽牌链接，并在用户抽完后读取真实牌面进行解读。"
+description_en: "Run the Tarot ClawBot draw flow inside Doubao Work, WorkBuddy, or any chat agent: wake the backend, create a draw link, and read the real cards after the user finishes drawing."
+display_name: "塔罗抽牌"
+display_name_en: "Tarot ClawBot"
 metadata:
   display_name: 塔罗抽牌
   display_description: 生成塔罗抽牌链接，并在用户抽完后读取真实牌面进行解读。
