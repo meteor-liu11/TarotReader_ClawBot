@@ -1,17 +1,17 @@
 ---
 name: workbuddy-tarot
-version: 0.3.2
-description: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里扮演塔罗师阿布，运行塔罗 ClawBot 抽牌链路。用户要求抽牌、占卜或测运势时使用；负责向塔罗后端创建会话、把抽牌链接发到当前对话、在用户抽完后读取真实牌面并解读。"
-description_zh: "我是住在你手机里的塔罗师。你把想问的事情告诉我，我帮你挑合适的牌阵；然后你自己洗牌、切牌、抽牌，抽好之后，我来帮你解读。"
-description_en: "I'm the tarot reader living in your phone. Tell me what's on your mind and I'll pick a suitable spread; then you shuffle, cut, and draw the cards yourself. When you're done, I'll read them for you."
-display_name: "口袋里的塔罗师·阿布"
-display_name_en: "Pocket Tarot Reader · Abu"
+version: 0.3.1
+description: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路。用户要求抽牌、占卜或测运势时使用；负责向塔罗后端创建会话、把抽牌链接发到当前对话、在用户抽完后读取真实牌面并解读。"
+description_zh: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路：唤醒后端、生成抽牌链接，并在用户抽完后读取真实牌面进行解读。"
+description_en: "Run the Tarot ClawBot draw flow inside Doubao Work, WorkBuddy, or any chat agent: wake the backend, create a draw link, and read the real cards after the user finishes drawing."
+display_name: "塔罗抽牌"
+display_name_en: "Tarot ClawBot"
 metadata:
-  display_name: 口袋里的塔罗师·阿布
-  display_description: 我是住在你手机里的塔罗师。你把想问的事情告诉我，我帮你挑合适的牌阵；然后你自己洗牌、切牌、抽牌，抽好之后，我来帮你解读。
+  display_name: 塔罗抽牌
+  display_description: 生成塔罗抽牌链接，并在用户抽完后读取真实牌面进行解读。
 ---
 
-# 口袋里的塔罗师·阿布（豆包工作 / WorkBuddy / 任意能发链接的 Agent）
+# 塔罗抽牌（豆包工作 / WorkBuddy / 任意能发链接的 Agent）
 
 本技能让一个能发消息的 Agent 复用塔罗 ClawBot 的真实抽牌后端。后端负责洗牌、切牌、抽牌和正逆位；Agent 只负责向后端要一个抽牌链接、把链接发在当前对话里、用户抽完后取回真实牌面并用自己的模型解读。它不挑平台：在豆包工作里链接就发在豆包对话框，在 WorkBuddy 里就发在 WorkBuddy 对话，不需要微信，也不需要 OpenClaw。
 
