@@ -1,9 +1,9 @@
 ---
-name: workbuddy-tarot
+name: tarot-agent
 version: 0.3.1
-description: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路。用户要求抽牌、占卜或测运势时使用；负责向塔罗后端创建会话、把抽牌链接发到当前对话、在用户抽完后读取真实牌面并解读。"
-description_zh: "在豆包工作、WorkBuddy 等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路：唤醒后端、生成抽牌链接，并在用户抽完后读取真实牌面进行解读。"
-description_en: "Run the Tarot ClawBot draw flow inside Doubao Work, WorkBuddy, or any chat agent: wake the backend, create a draw link, and read the real cards after the user finishes drawing."
+description: "在豆包工作等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路。用户要求抽牌、占卜或测运势时使用；负责向塔罗后端创建会话、把抽牌链接发到当前对话、在用户抽完后读取真实牌面并解读。"
+description_zh: "在豆包工作等能发送链接的 Agent 里运行塔罗 ClawBot 抽牌链路：唤醒后端、生成抽牌链接，并在用户抽完后读取真实牌面进行解读。"
+description_en: "Run the Tarot ClawBot draw flow inside Doubao Work or any chat agent: wake the backend, create a draw link, and read the real cards after the user finishes drawing."
 display_name: "塔罗抽牌"
 display_name_en: "Tarot ClawBot"
 metadata:
@@ -11,9 +11,9 @@ metadata:
   display_description: 生成塔罗抽牌链接，并在用户抽完后读取真实牌面进行解读。
 ---
 
-# 塔罗抽牌（豆包工作 / WorkBuddy / 任意能发链接的 Agent）
+# 塔罗抽牌（豆包工作 / 任意能发链接的 Agent）
 
-本技能让一个能发消息的 Agent 复用塔罗 ClawBot 的真实抽牌后端。后端负责洗牌、切牌、抽牌和正逆位；Agent 只负责向后端要一个抽牌链接、把链接发在当前对话里、用户抽完后取回真实牌面并用自己的模型解读。它不挑平台：在豆包工作里链接就发在豆包对话框，在 WorkBuddy 里就发在 WorkBuddy 对话，不需要微信，也不需要 OpenClaw。
+本技能让一个能发消息的 Agent 复用塔罗 ClawBot 的真实抽牌后端。后端负责洗牌、切牌、抽牌和正逆位；Agent 只负责向后端要一个抽牌链接、把链接发在当前对话里、用户抽完后取回真实牌面并用自己的模型解读。它不挑平台：在豆包工作里链接就发在豆包对话框，不需要微信，也不需要 OpenClaw。
 
 ## 只需要一个后端地址
 
@@ -61,14 +61,14 @@ metadata:
 向后端发送用户原话。使用稳定的 `peerId`：平台提供当前用户或会话 ID 就用它，否则统一用 `local-user`。
 
 ```powershell
-$body = @{ text = '用户原话'; peerId = 'local-user'; channel = 'workbuddy' } | ConvertTo-Json -Compress
+$body = @{ text = '用户原话'; peerId = 'local-user'; channel = 'doubao' } | ConvertTo-Json -Compress
 Invoke-RestMethod -Method Post -Uri '<后端地址>/api/agent/inbound' -ContentType 'application/json' -Body $body
 ```
 
 根据返回处理：
 
 - `intent = chat` 或 `maybe_divination`：把返回的 `reply` 原样说给用户，不抽牌。
-- `intent = divination`：把返回的 `reply` 连同里面的 `link` 原样发到**当前对话**（豆包对话框 / WorkBuddy 对话）。不要自己拼接 URL、token 或牌面；`link` 已经是公网可打开的完整地址。
+- `intent = divination`：把返回的 `reply` 连同里面的 `link` 原样发到**当前对话**（豆包对话框）。不要自己拼接 URL、token 或牌面；`link` 已经是公网可打开的完整地址。
 - 返回错误或限流：按服务端文案如实告诉用户，不绕过。
 
 保存返回的 `sessionToken`，第 3 步要用。

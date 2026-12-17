@@ -61,7 +61,7 @@ let session = null;
 let timerId = null;
 let readingStarted = false;
 
-// 豆包/WorkBuddy 等对话型 Agent 通道：解读由对话里的 Agent 读取牌面后完成，
+// 豆包等对话型 Agent 通道：解读由对话里的 Agent 读取牌面后完成，
 // 网页只负责翻牌展示，不再跑「生成解读 → 投递微信」的回调。
 const isAgentChannel = () => {
   const ch = String(session?.channel ?? '').toLowerCase();

@@ -33,11 +33,11 @@ OPENAI_API_KEY=
 OPENAI_BASE_URL=https://api.openai.com/v1
 OPENAI_MODEL=gpt-4o-mini
 AGENT_ID=tarot
-CHANNEL=workbuddy
+CHANNEL=doubao
 EOF
   echo "  Wrote .env for local backend mode."
 fi
 
 echo "Starting the local backend now..."
 bash "$ROOT/scripts/wake-tarot.sh"
-echo "Backend is running. Let your agent read $ROOT/skills/workbuddy-tarot/SKILL.md"
+echo "Backend is running. Let your agent read $ROOT/skills/tarot-agent/SKILL.md"

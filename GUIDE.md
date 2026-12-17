@@ -36,41 +36,21 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 说明：只装技能不会获得真实抽牌能力；真实牌面仍需本仓库后端或你自己的抽牌服务。
 
-## 方式三：豆包工作 / WorkBuddy 插件包
+## 方式三：豆包工作插件包
 
-**适合谁**：想用豆包工作或 WorkBuddy 自带模型，不单独配 OpenAI 兼容 API，让 Agent 每次对话自动唤醒本机抽牌服务。
+**适合谁**：想用豆包工作自带模型，不单独配 OpenAI 兼容 API，让 Agent 每次对话自动唤醒本机抽牌服务。
 
 **前提**：后端已经在本机（默认 `127.0.0.1:8787`）或 Agent 能访问的地址运行；Agent 所在环境能执行本地命令。**不需要安装 OpenClaw**。
 
-豆包和 WorkBuddy 的插件清单位置不同，是两个不同的包，请按平台下载：
+插件包结构：根目录 `plugin.json` + `skills/tarot-agent/SKILL.md`。
 
 ### 豆包工作
 
-**下载**：`dist/TarotReader-Doubao-agent.zip`（根目录放 `plugin.json`，含 `skills/workbuddy-tarot/SKILL.md`）。
+**下载**：`dist/TarotReader-Doubao-agent.zip`（根目录放 `plugin.json`，含 `skills/tarot-agent/SKILL.md`）。
 
 **上传**：进入豆包/飞书开放平台创建项目时，类型必须选「普通插件」（Skill/MCP），**不要选「定制工作台」或「应用插件」**。创建后到「上传资源」上传这个 ZIP。校验规则是插件根目录必须直接放 `plugin.json`，`SKILL.md` 放在 `skills/<技能名>/` 下。如果报 `ZIP does not declare a workbench`，说明项目类型选成了「定制工作台」，换一个「普通插件」项目重传即可。
 
 **使用**：上传并发布后，在豆包工作里启用该插件；执行环境选「本地电脑」，对豆包说「帮我抽个今日运势」。如果后端不在本机，先设置 `TAROT_BACKEND_URL` 指向可用地址。
-
-### WorkBuddy
-
-WorkBuddy 有两个入口，按你用的地方选：
-
-**A. WorkBuddy 技能/插件上传入口（要求文件夹或 zip 含 `SKILL.md`）**
-
-下载 `dist/TarotReader-WorkBuddy-skill.zip`。解压后根目录就是 `SKILL.md`（YAML 头包含 `name: workbuddy-tarot` 和 `description`）和 `scripts/cloud-start.sh`，把解压出的整个文件夹或这个 zip 直接上传即可。
-
-**B. WorkBuddy Code CLI 插件**
-
-下载 `dist/TarotReader-WorkBuddy-plugin.zip`（清单在 `.codebuddy-plugin/plugin.json`，`skills/` 在插件根目录）。解压后任选一种：
-
-```bash
-codebuddy --plugin-dir ./解压目录
-```
-
-或先进入 WorkBuddy，用 `/plugin install` 从本地目录安装。装完 `/reload-plugins` 加载技能。
-
-**使用**：对 WorkBuddy 说「帮我抽个今日运势」，技能会唤醒本机后端、生成链接并读取真实牌面。后端不在本机时设置 `TAROT_BACKEND_URL`。
 
 ### 云电脑（临时体验）
 
@@ -89,7 +69,7 @@ codebuddy --plugin-dir ./解压目录
 3. 然后调用 `POST http://127.0.0.1:8787/api/agent/inbound`，请求体类似：
 
 ```json
-{"text":"帮我抽个今日运势","peerId":"local-user","channel":"workbuddy"}
+{"text":"帮我抽个今日运势","peerId":"local-user","channel":"doubao"}
 ```
 
 4. Agent 把返回的 `reply` 和 `link` 发给你。
@@ -98,4 +78,4 @@ codebuddy --plugin-dir ./解压目录
 
 **预期结果**：Agent 不发链接时，先看它是否真的连到了本机后端；如果它把命令发到云端沙箱而不是本机，会连不上 `127.0.0.1`，这时要切换回「本地电脑」执行。
 
-**卸载**：豆包在开放平台停用/删除插件即可；WorkBuddy 用 `/plugin` 停用后删除插件目录。后端本身由你部署，删除后端目录即可。
+**卸载**：豆包在开放平台停用/删除插件即可。后端本身由你部署，删除后端目录即可。

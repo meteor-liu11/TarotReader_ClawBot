@@ -9,9 +9,7 @@
 | 你要做什么 | 下载这个 | 里面有什么 |
 | --- | --- | --- |
 | 在云电脑或本机跑完整抽牌页 + 后端 | 整个仓库 [main.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip) | `src/`、`public/`（含 `draw.js`、`play.js`、牌图）、`scripts/` |
-| 只给已有后端装豆包插件 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | `plugin.json` + `SKILL.md` + `cloud-start.sh`，**不含抽牌页** |
-| WorkBuddy 技能/插件上传（要求 .zip 含 `SKILL.md`） | [TarotReader-WorkBuddy-skill.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-skill.zip) | 根目录 `SKILL.md`（YAML 含 `name`/`description`）+ `scripts/cloud-start.sh` |
-| WorkBuddy Code CLI 插件 | [TarotReader-WorkBuddy-plugin.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-plugin.zip) | 清单在 `.codebuddy-plugin/` + `skills/workbuddy-tarot/SKILL.md` |
+| 只给已有后端装豆包插件 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | `plugin.json` + `skills/tarot-agent/SKILL.md` + `cloud-start.sh`，**不含抽牌页** |
 
 只下载插件包不会更新抽牌页。抽牌页、翻牌逻辑和后端代码都在仓库里；云电脑里要跑最新翻牌逻辑，必须把**仓库**更新到最新，而不是只换插件。
 
@@ -44,19 +42,15 @@ openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-
 openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
 ```
 
-### 方式三：豆包工作 / WorkBuddy 插件包
+### 方式三：豆包工作插件包
 
-适合想用豆包工作或 WorkBuddy 自带模型、让它每次对话自动拉起本机抽牌服务的人。后端需要已经在本机（`127.0.0.1:8787`）或 Agent 能访问的地址运行。
+适合想用豆包工作自带模型、让它每次对话自动拉起本机抽牌服务的人。后端需要已经在本机（`127.0.0.1:8787`）或 Agent 能访问的地址运行。
 
-豆包和 WorkBuddy 的插件清单位置不同，请按平台下载对应包，不要混用：
+- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台创建「普通插件」项目后到「上传资源」上传（不要选「定制工作台」）；插件包根目录必须放 `plugin.json`，技能在 `skills/tarot-agent/SKILL.md`。
 
-- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台创建「普通插件」项目后到「上传资源」上传（不要选「定制工作台」）；插件包根目录必须放 `plugin.json`。
-- WorkBuddy（上传入口要求「文件夹或 zip 包含 `SKILL.md`」）：下载 [TarotReader-WorkBuddy-skill.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-skill.zip)，解压后把整个文件夹或 zip 上传；根目录就是 `SKILL.md`，YAML 里含 `name: workbuddy-tarot` 和 `description`。
-- WorkBuddy Code CLI 插件：下载 [TarotReader-WorkBuddy-plugin.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-WorkBuddy-plugin.zip)，用 `codebuddy --plugin-dir` 或 `/plugin install` 加载；清单在 `.codebuddy-plugin/plugin.json`。
+这个包只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
 
-两个包都只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
-
-如果你用的是豆包或 WorkBuddy 的云电脑：它是临时沙箱，没有常驻公网后端，每次新会话都要重新执行 `bash scripts/cloud-start.sh` 拉起后端（技能也会先尝试自动拉起）。脚本会自动开一条 localhost.run 隧道，让抽牌链接能在手机上打开；隧道失败时看 `.work/tunnel.log`。抽完牌后需要回一句「抽好了」，Agent 才会读取牌面并解读——聊天平台不会在后台主动给你推消息。
+如果你用的是豆包的云电脑：它是临时沙箱，没有常驻公网后端，每次新会话都要重新执行 `bash scripts/cloud-start.sh` 拉起后端（技能也会先尝试自动拉起）。脚本会自动开一条 localhost.run 隧道，让抽牌链接能在手机上打开；隧道失败时看 `.work/tunnel.log`。抽完牌后需要回一句「抽好了」，Agent 才会读取牌面并解读——聊天平台不会在后台主动给你推消息。
 
 ## 三步，完成一次占卜
 
@@ -120,7 +114,7 @@ openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as long
 
 详见 [skills/README.md](skills/README.md)。
 
-第三种玩法是给豆包工作或 WorkBuddy 装插件：每次对话它会自己唤醒本机抽牌服务、创建链接、取回真实牌面，用平台自带模型解读，不需要配置 API Key。豆包下载 `TarotReader-Doubao-agent.zip`；WorkBuddy 上传技能用 `TarotReader-WorkBuddy-skill.zip`，Code CLI 插件用 `TarotReader-WorkBuddy-plugin.zip`。对话规则见 `skills/workbuddy-tarot/SKILL.md`。
+第三种玩法是给豆包工作装插件：每次对话它会自己唤醒本机抽牌服务、创建链接、取回真实牌面，用平台自带模型解读，不需要配置 API Key。下载 `TarotReader-Doubao-agent.zip`，对话规则见 `skills/tarot-agent/SKILL.md`。
 
 ## 隐私与边界
 

@@ -32,14 +32,14 @@ openclaw skills install ./skills/case-tarot --agent your-agent --as case-tarot -
 
 两个技能建议一起装：`tarot-divination` 管流程，`case-tarot` 管解读方法。
 
-## 3. `workbuddy-tarot` —— 豆包工作 / WorkBuddy 本地唤醒版
+## 3. `tarot-agent` —— 豆包工作本地唤醒版
 
-给能执行本地命令的 Agent（豆包工作模式、WorkBuddy 等）用：Agent 会先运行
-`scripts/wake-tarot.ps1` 拉起本机抽牌服务，再调用本机接口创建抽牌链接，用户抽完后
-读取真实牌面，用 Agent 自己的模型解读。不需要配置 OpenAI 兼容模型。
+给能执行本地命令的 Agent（豆包工作模式）用：Agent 会先运行
+`scripts/cloud-start.sh` 拉起本机抽牌服务（云电脑里会自动开一条隧道），再调用本机接口创建抽牌链接，
+用户抽完后读取真实牌面，用 Agent 自己的模型解读。不需要配置 OpenAI 兼容模型。
 
 这个技能需要和仓库里的后端脚本一起用，单独装它只有对话规则，没有真实抽牌能力。
-把它复制到豆包工作或 WorkBuddy 的用户技能目录，或直接让 Agent 阅读本文件。
+把它复制到豆包工作的用户技能目录，或直接让 Agent 阅读本文件。
 
 ## 4. `tarot-card-meanings` —— 78 张牌的单牌牌义与解读角度
 

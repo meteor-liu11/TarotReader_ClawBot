@@ -1,5 +1,5 @@
 # Set up the local draw backend only. Does NOT install OpenClaw.
-# Use this for Doubao Work / WorkBuddy mode.
+# Use this for Doubao Work mode.
 # ASCII only for Windows PowerShell 5.1 compatibility.
 
 [CmdletBinding()]
@@ -39,7 +39,7 @@ if (Test-Path -LiteralPath $EnvFile) {
     'OPENAI_BASE_URL=https://api.openai.com/v1',
     'OPENAI_MODEL=gpt-4o-mini',
     'AGENT_ID=tarot',
-    'CHANNEL=workbuddy',
+    'CHANNEL=doubao',
     ''
   ) -join "`n"
   [System.IO.File]::WriteAllText($EnvFile, $envText, [System.Text.UTF8Encoding]::new($false))
@@ -51,4 +51,4 @@ Write-Host 'Starting the local backend now ...' -ForegroundColor Cyan
 & (Join-Path $PSScriptRoot 'wake-tarot.ps1')
 Write-Host 'Backend is running. You can also start it later with:' -ForegroundColor Green
 Write-Host '  .\scripts\wake-tarot.ps1'
-Write-Host 'Then let your agent read skills\workbuddy-tarot\SKILL.md.'
+Write-Host 'Then let your agent read skills\tarot-agent\SKILL.md.'
