@@ -102,6 +102,19 @@ const agents = oc(['agents', 'list']);
 const hasAgent = /(?:^-\s*tarot$|\btarot\b)/m.test(agents);
 line(hasAgent, 'tarot Agent 已配置', hasAgent ? 'tarot' : '',
   `openclaw agents add tarot --workspace ${resolve(CONFIG_ROOT, 'workspace-tarot')}`);
+const bindingsRaw = oc(['agents', 'bindings', '--json']);
+let bindings = [];
+try { bindings = JSON.parse(bindingsRaw); } catch { /* 当前 CLI 可能不支持 --json */ }
+const wxBindings = Array.isArray(bindings)
+  ? bindings.filter((binding) => binding?.agentId === 'tarot' && binding?.match?.channel === 'openclaw-weixin')
+  : [];
+const scopedBinding = wxBindings.find((binding) =>
+  typeof binding?.match?.accountId === 'string' && binding.match.accountId.trim().length > 0);
+line(Boolean(scopedBinding), '微信账号已路由到 tarot（阿布）Agent',
+  scopedBinding
+    ? `openclaw-weixin accountId=${scopedBinding.match.accountId}`
+    : (wxBindings.length ? '绑定缺少 accountId，实际微信账号不会命中' : '未配置 openclaw-weixin → tarot 路由'),
+  'openclaw agents bind --agent tarot --bind "openclaw-weixin:*" && 重启 Gateway');
 const skills = oc(['skills', 'list', '--agent', 'tarot']);
 const hasSkill = /tarot-divination/.test(skills);
 line(hasSkill, '塔罗 skill 已安装到 tarot Agent', hasSkill ? 'tarot-divination' : '',

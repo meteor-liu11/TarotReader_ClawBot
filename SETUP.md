@@ -62,6 +62,16 @@ $env:TAROT_OPENCLAW_STATE_DIR = '你的 OpenClaw 状态目录'
 2. 在 OpenClaw 里给 `tarot` Agent 配置一个聊天模型（例如 DeepSeek）。
 3. 启动 Gateway，并让业务服务使用真实网关模式。
 
+`setup.ps1` 会写入 `openclaw-weixin:*` 账号通配绑定。OpenClaw 2026.9.x 中，只写
+`--bind openclaw-weixin` 的旧绑定不会命中扫码后生成的真实微信账号，消息会落到默认
+`main` Agent（回复“我是 OpenClaw 个人助理”）。如曾手工绑定过旧格式，执行：
+
+```powershell
+openclaw agents bind --agent tarot --bind "openclaw-weixin:*"
+```
+
+然后重启 Gateway，再在微信发送“你好你是谁”验证是否由阿布回复。
+
 这部分因账号和渠道而异，脚本会在结束时打印对应命令提示。
 
 配置完成后，双击 `start-clawbot.bat` 即可启动 Gateway 和本地后端；不带参数时会
