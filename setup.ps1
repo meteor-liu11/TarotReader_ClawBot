@@ -102,7 +102,9 @@ if ($stateExistedBefore) {
   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
   $hookToken = -join ($bytes | ForEach-Object { $_.ToString('x2') })
   Run-OpenClaw @('config','set','hooks.token',$hookToken)
-  Run-OpenClaw @('config','set','hooks.allowedAgentIds','["tarot"]')
+  $hooksPatchPath = Join-Path $env:TEMP 'tarot-hooks-allowed-agent-ids.json'
+  '{"hooks":{"allowedAgentIds":["tarot"]}}' | Set-Content -LiteralPath $hooksPatchPath -Encoding utf8
+  Run-OpenClaw @('config','patch','--file',$hooksPatchPath)
   Run-OpenClaw @('config','set','hooks.allowRequestSessionKey','false')
   Write-Host '  Hooks token generated locally and stored in OpenClaw config (not printed).' -ForegroundColor Green
 }
