@@ -1,5 +1,5 @@
 import { CARDS_BY_ID, SUITS } from './tarot-data.mjs';
-import { enrichDraw } from './tarot.mjs';
+import { enrichDraw, resolveSpread } from './tarot.mjs';
 
 // ══════════════════════════════════════════════════════════
 // 解读生成：固定五段式结构，AI 只填内容不改结构
@@ -36,33 +36,21 @@ export function analyzeRelations(enriched) {
   const dominantSuit = Object.entries(suits).sort((a, b) => b[1] - a[1])[0];
   const notes = [];
 
-  if (majors / total >= 0.5) {
-    notes.push('大阿卡纳占比很高 —— 这件事不完全由你个人的努力决定，有更大的结构或时机在起作用，硬推不如顺势。');
-  } else if (majors === 0 && total >= 3) {
-    notes.push('全部是小阿卡纳 —— 这说明问题落在具体、日常、可操作的层面，不是命运级的转折，处理细节就能改善。');
-  }
-
-  if (reversed / total >= 0.5) {
-    notes.push('逆位牌偏多 —— 能量是往里收的，现在更适合先整理内部状态，而不是对外做大动作。');
-  } else if (reversed === 0 && total >= 3) {
-    notes.push('全部正位 —— 能量是通畅的，牌面在鼓励你往前走，阻力主要来自犹豫本身。');
-  }
-
   if (dominantSuit && dominantSuit[1] >= 3) {
     const s = SUITS[dominantSuit[0]];
-    notes.push(`${s.name}出现 ${dominantSuit[1]} 次，议题高度集中在「${s.theme}」这一块，其它都是枝节。`);
+    notes.push(`${s.name}出现 ${dominantSuit[1]} 次，牌面在「${s.theme}」上有明显侧重；需结合这些牌具体落在哪些位置判断它是否是本题主线。`);
   }
 
   // 元素冲突
   const fire = elements['火'] ?? 0;
   const water = elements['水'] ?? 0;
   if (fire >= 2 && water >= 2) {
-    notes.push('火（想行动）与水（想感受）同时出现 —— 你心里有一部分想冲，有一部分想等，这种内耗本身就是答案的一部分。');
+    notes.push('火与水的主题同时出现，可作为行动与感受需要协调的线索；是否构成拉扯，要结合它们所在牌位判断。');
   }
   const air = elements['风'] ?? 0;
   const earth = elements['土'] ?? 0;
   if (air >= 2 && earth >= 2) {
-    notes.push('风（想清楚）与土（要落地）拉扯 —— 你在"想明白再做"和"先做起来"之间卡住了。');
+    notes.push('风与土的主题同时出现，可作为思考与落实需要衔接的线索；具体影响由相应牌位和牌义决定。');
   }
 
   return {
@@ -73,21 +61,19 @@ export function analyzeRelations(enriched) {
 }
 
 // ── ① 一句话总览 ────────────────────────────────────────
-function overview(enriched, rel, needCard) {
+function overview(enriched, needCard, question) {
   const first = enriched[0];
   const firstCard = CARDS_BY_ID.get(first.cardId);
-  const domain = needCard?.domain ?? '这件事';
-  const stance = rel.reversed / rel.total >= 0.5
-    ? '整体更适合先观察、整理，再决定下一步。'
-    : '整体呈现出向外推进的势头，重点是把行动方向落到具体处。';
+  const domain = question || needCard?.domain || '这件事';
 
   if (enriched.length === 1) {
-    return `围绕「${domain}」，这张牌的核心提醒是「${firstCard.prototype}」；${first.name}${first.reversed ? '逆位' : '正位'}落在「${first.positionLabel}」，${stance}`;
+    const subject = question || domain;
+    return `围绕「${subject}」，${first.name}${first.reversed ? '逆位' : '正位'}把重点放在「${firstCard.prototype}」；本次先从这个主题理解问题，不据此断定具体事件。`;
   }
 
   const last = enriched[enriched.length - 1];
   const lastCard = CARDS_BY_ID.get(last.cardId);
-  return `围绕「${domain}」，牌阵的核心张力集中在「${firstCard.prototype}」与「${lastCard.prototype}」之间；${stance}`;
+  return `围绕「${domain}」，牌阵从「${first.positionLabel}」的「${firstCard.prototype}」展开，到「${last.positionLabel}」的「${lastCard.prototype}」收束；整体判断以这两端与中间牌位的联系为准。`;
 }
 
 // ── ② 逐维度解读 ────────────────────────────────────────
@@ -104,15 +90,17 @@ function roleOf(positionKey) {
   return '中性';
 }
 
-function perDimension(enriched) {
+function perDimension(enriched, question) {
   return enriched.map((c, i) => {
     const role = roleOf(c.position);
     const kw = c.keywords.slice(0, 3).join('、');
-    const face = `${c.name}（${c.reversed ? '逆位' : '正位'}）的牌义指向${kw}。`;
+    const face = `这张${c.name}${c.reversed ? '逆位' : '正位'}的核心是「${kw}」。`;
     const V = i % 2; // 交替措辞，避免同一段话在牌阵里重复出现
 
     let body;
-    if (role === '阻碍') {
+    if (enriched.length === 1) {
+      body = `${face}在「${c.positionLabel}」位置上，结合「${question || '当前问题'}」，可先留意这个主题在现实里对应的具体安排或条件。`;
+    } else if (role === '阻碍') {
       body = c.reversed
         ? `${face}作为「${c.positionLabel}」所代表的阻碍，它正在松动，或更多来自内部的预期、恐惧与未说出口的话。`
         : `${face}出现在「${c.positionLabel}」这个阻碍位置，说明有一项具体因素确实需要处理；先把它拆成可核实的小问题。`;
@@ -122,78 +110,135 @@ function perDimension(enriched) {
         : `${face}它在「${c.positionLabel}」位置上可以作为可调用的资源。`;
     } else {
       const rev = [
-        '逆位说明这一块的能量是往内收的，现在还不宜对外发力，先整理内部状态。',
-        '逆位意味着这里的进展被推迟或被你自己压着 —— 不是你做错了什么，是时机还没到。',
+        '逆位让这里的重点落在尚未展开、延迟或需要调整的部分，具体要看现实阻力。',
+        '逆位提示这个主题可能不易直接推进，先找出当前可核实的限制。',
       ];
       const up = [
-        '正位说明这一块的能量是向外显的，你可以在这里观察事情的实际走向。',
-        '正位意味着这里是透明的、可读的 —— 你在这块看到的感受，大概率是准的。',
+        '正位让这个主题较容易在现实行动或互动中显现，仍需结合实际反馈判断。',
+        '正位显示这里有可展开的空间，可以用一个具体行动检验。',
       ];
       body = `${face}${c.reversed ? rev[V] : up[V]}`;
     }
-    return `在「${c.positionLabel}」位置，${body}`;
+    return enriched.length === 1 ? body : `在「${c.positionLabel}」位置，${body}`;
   }).join('\n\n');
 }
 
 // ── ③ 牌间关系 ──────────────────────────────────────────
-function relations(rel, enriched) {
+function relations(rel, enriched, needCard, question) {
   if (enriched.length === 1) {
-    return '这次只有一张牌，没有牌与牌之间的对照；解读重点放在这张牌所对应的指引上。';
+    return `这项提醒是否贴合「${question || needCard?.domain || '你关心的事'}」，要看现实中是否有相应的安排或条件；有对应迹象时再顺着它调整，没有时就不把象征延伸成必然事件。`;
   }
   if (!rel.notes.length) {
-    return '牌面之间没有明显的冲突或扎堆，各个位置呈现的侧面相对均衡，可以按顺序逐项处理。';
+    const first = enriched[0];
+    const last = enriched[enriched.length - 1];
+    const firstCard = CARDS_BY_ID.get(first.cardId);
+    const lastCard = CARDS_BY_ID.get(last.cardId);
+    return `「${first.positionLabel}」的「${firstCard.prototype}」与「${last.positionLabel}」的「${lastCard.prototype}」提供了整组的两端线索；中间牌位说明它们如何衔接到原问题。`;
   }
   return rel.notes.join(' ');
 }
 
 // ── ④ 结论与建议 ────────────────────────────────────────
-function advice(enriched, rel, needCard) {
+function advice(enriched, rel, needCard, question) {
   const out = [];
-  const domain = needCard?.domain ?? '这件事';
+  const domain = question || needCard?.domain || '这件事';
 
-  if (rel.reversed / rel.total >= 0.5) {
-    out.push(`先别急着对${domain}下判断。给自己一周，只做一件事：把你现在能确认的事实和你的猜测分开写下来。你会发现真正确定的东西比想象中少。`);
+  if (enriched.length === 1) {
+    out.push(`从刚才对应到的现实事项里挑一件由你能掌握的小事，先做低风险的调整或收尾。`);
   } else {
-    out.push(`你现在缺的不是勇气，是确认。找一个具体动作往前推一小步 —— 不是摊牌，不是表白，是让对方或环境给你一个可观察的回应。`);
+    out.push(`先把「${domain}」中已确认的事实与仍待核实的部分分开，再从牌阵建议位挑一个你能掌控的小步骤。`);
   }
 
   const stuck = enriched.filter((c) => roleOf(c.position) === '阻碍' || c.reversed).map((c) => c.positionLabel);
-  if (stuck.length === 1) {
-    out.push(`「${stuck[0]}」是当前的堵点。它不会因为你更用力而变顺，换个角度（而不是加倍投入）才是解法。`);
-  } else if (stuck.length > 1) {
-    out.push(`「${stuck.join('」「')}」这几处是当前的堵点。它们不会因为你更用力而变顺，换个角度（而不是加倍投入）才是解法。`);
+  if (enriched.length > 1 && stuck.length) {
+    out.push(`「${stuck.join('」「')}」对应的提醒值得优先核实；把它拆成一个可观察的小步骤，并根据反馈决定是否继续调整。`);
   }
 
   // 只有同一花色真的占了多数，才谈"议题集中"，否则是过度解读
   if (rel.dominantSuit && rel.dominantCount >= 3) {
-    out.push(`牌面有 ${rel.dominantCount} 张集中在「${SUITS[rel.dominantSuit].theme}」，说明这段时间你的注意力被这块占满了。刻意留一点精力给别的事，反而会让这块松动。`);
+    out.push(`牌面有 ${rel.dominantCount} 张集中在「${SUITS[rel.dominantSuit].theme}」，可优先检查这部分对你当前安排的实际影响。`);
   }
 
-  return out.join('\n\n');
+  return out.join(' ');
 }
 
 // ── ⑤ 行动项 + 时间窗 ──────────────────────────────────
-function actions(enriched, rel) {
-  const horizon = rel.reversed / rel.total >= 0.5 ? '2 周内' : '1 周内';
-  return [
-    `未来${horizon}适合观察，不必急着要求一个确定答案。`,
-    '可以先写下你最想确认的一句话，隔一天再看：删去需要别人立刻表态的部分，只留下你自己能验证并采取行动的内容。',
-  ].join('\n\n');
+function monthObservationWindow(question) {
+  const match = String(question ?? '').match(/(?:(\d{4})年)?(\d{1,2}|十一|十二|一|二|三|四|五|六|七|八|九|十)月/);
+  if (!match) return '以当前月份剩余的时间为观察范围，按牌阵对应的阶段或领域记录实际变化；到月底再回看哪些提醒得到现实印证，并据此调整计划。';
+  const chineseMonths = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+  const month = Number(match[2]) || chineseMonths[match[2]];
+  const today = new Date();
+  const year = match[1] ? Number(match[1]) : today.getFullYear();
+  const targetKey = year * 12 + month;
+  const currentKey = today.getFullYear() * 12 + (today.getMonth() + 1);
+  if (targetKey < currentKey) {
+    return `你问的${year}年${month}月已经过去；这组牌可作为回顾线索，不把已过日期写成行动安排。接下来的决定以当前现实信息为准。`;
+  }
+  if (targetKey === currentKey) {
+    return `以${month}月尚未过去的时间为观察范围，按牌阵对应的阶段或领域记录实际变化；已过日期只作回顾，不作行动安排。到月底再回看哪些提醒得到现实印证，并据此调整计划。`;
+  }
+  return `在${year}年${month}月按牌阵对应的阶段或领域观察实际变化；具体行动以届时的现实条件为准，到月底再回看哪些提醒得到印证。`;
+}
+
+function weekObservationWindow(question) {
+  const text = String(question ?? '');
+  if (/上周|上星期/.test(text)) return '你问的这一周已经过去；牌面只作为回顾线索，不把已过日期写成行动安排，接下来的选择以当前现实信息为准。';
+  if (/下周|下一周/.test(text)) return '在你问的下一周按周初、周中、周末观察实际变化；具体行动以那一周的现实条件为准，周末再回看哪些提醒得到印证。';
+  if (/本周|这周/.test(text)) return '以本周剩余的时间为观察范围，按周初、周中、周末对应位置回看节奏；已过日期只作回顾，不作行动安排。';
+  return '以你所问的这一周为观察范围，按周初、周中、周末记录实际变化；到该周结束时再回看哪些提醒得到现实印证，已过日期只作回顾。';
+}
+
+function yearObservationWindow(question) {
+  const text = String(question ?? '');
+  const explicitYear = Number(text.match(/(\d{4})年/)?.[1]);
+  const today = new Date();
+  const year = explicitYear || (/明年|来年|下一年/.test(text) ? today.getFullYear() + 1 : today.getFullYear());
+  if (year < today.getFullYear()) return `${year}年已经过去；季度牌只作回顾线索，不把已过时间段写成行动安排，之后的决定以当前现实信息为准。`;
+  if (year === today.getFullYear()) return `以${year}年尚未过去的时间为观察范围，已结束的季度只作回顾；接下来依据现实条件安排行动，并在年末回看哪些提醒得到印证。`;
+  return `在${year}年按季度观察实际变化，具体行动以届时的现实条件为准；到年末再回看哪些提醒得到印证。`;
+}
+
+function actions(enriched, rel, needCard, question) {
+  if (needCard?.period === 'month' || needCard?.domain === '月运势') {
+    return monthObservationWindow(question);
+  }
+  if (needCard?.period === 'week') return weekObservationWindow(question);
+  if (needCard?.period === 'year') return yearObservationWindow(question);
+  const subject = question || needCard?.domain || '这件事';
+  return `接下来围绕「${subject}」观察实际反馈，再判断这项调整是否适合继续；若现实情况与牌面提醒不符，以现实信息为准。`;
 }
 
 /** 组装完整解读（template 模式：离线、确定性、零成本） */
 export function renderTemplateReading({ draw, spreadId, needCard, question }) {
-  const enriched = enrichDraw(draw, spreadId);
+  const spread = resolveSpread(spreadId, needCard);
+  const enriched = enrichDraw(draw, spread);
   const rel = analyzeRelations(enriched);
-  const body = [
-    overview(enriched, rel, needCard),
-    perDimension(enriched),
-    relations(rel, enriched),
-    advice(enriched, rel, needCard),
-    actions(enriched, rel),
-  ].filter(Boolean).join('\n\n');
+  const single = enriched.length === 1;
 
-  return { content: body, enriched, relations: rel };
+  const parts = single
+    ? [
+        [
+          overview(enriched, needCard, question),
+          perDimension(enriched, question),
+          relations(rel, enriched, needCard, question),
+          advice(enriched, rel, needCard, question),
+          actions(enriched, rel, needCard, question),
+        ].filter(Boolean).join('\n\n'),
+      ]
+    : [
+        [
+          overview(enriched, needCard, question),
+          relations(rel, enriched, needCard, question),
+        ].filter(Boolean).join('\n\n'),
+        [
+          perDimension(enriched, question),
+          advice(enriched, rel, needCard, question),
+          actions(enriched, rel, needCard, question),
+        ].filter(Boolean).join('\n\n'),
+      ];
+
+  return { parts, content: parts.join('\n\n'), enriched, relations: rel };
 }
 
 /** 微信结果只保留自然段正文；兼容清理模型偶尔输出的标题与旧版免责声明。 */
@@ -212,9 +257,22 @@ export function normalizeReadingOutput(value) {
     .trim();
 }
 
+/** 把 LLM 输出的两段式解读按分隔行拆成两条消息；没有分隔行时整段作为一条。 */
+export function splitReadingParts(content) {
+  const lines = String(content ?? '').split(/\r?\n/);
+  const idx = lines.findIndex((line) => line.trim() === '===PART2===');
+  if (idx === -1) return [String(content).trim()].filter(Boolean);
+  const first = lines.slice(0, idx).join('\n').trim();
+  const second = lines.slice(idx + 1).join('\n').trim();
+  return [first, second].filter(Boolean);
+}
+
 // ── LLM 模式（可选）─────────────────────────────────────
 export function buildPrompt({ draw, spreadId, needCard, question }) {
-  const enriched = enrichDraw(draw, spreadId);
+  const spread = resolveSpread(spreadId, needCard);
+  const enriched = enrichDraw(draw, spread);
+  const multi = enriched.length >= 2;
+  const loveTime = spreadId === 'love-time' || needCard?.domain === '桃花';
   const cards = enriched.map((c) => {
     const card = CARDS_BY_ID.get(c.cardId);
     return `${c.positionLabel}: ${c.name} / ${card.nameEn}（${c.reversed ? '逆位' : '正位'}）关键词: ${c.keywords.join('、')}`;
@@ -225,17 +283,22 @@ export function buildPrompt({ draw, spreadId, needCard, question }) {
 【用户问题】${question || '（未明确说明）'}
 【议题域】${needCard?.domain ?? '日常'}
 【已知线索】${needCard?.clues?.join('、') || '无'}
+【当前日期】${new Date().toLocaleDateString('zh-CN')}
 
 【牌面（已由系统确定性抽出，不得更改、不得新增、不得替换）】
 ${cards}
 
 【硬性要求】
-1. 按五个逻辑部分依次写：总体印象、逐张解读、牌与牌之间、结论与建议、接下来；用自然段分隔，但不得输出标题、编号、emoji 或开场白。
+${multi
+  ? '1. 这是多牌解读，输出必须恰好分成两段，中间只放一个分隔行 ===PART2===。第一段只允许写：①一句中心判断直接回应问题；②挑最值得说的整体特征来讲（例如某种花色缺失、某种元素明显偏多、大牌或宫廷牌偏多、数字偏大偏小等），并说明这带来什么感觉或重点；不要机械地把大阿卡纳、宫廷牌、每种花色、每张数字牌的数量全部报一遍，没有信息量的就省略。第一段绝对不要逐张描述任何单张牌，也不要写建议或总结。第二段：逐张详细解读，每张牌单独成段、空行分隔；每段先写“在「牌位」抽到「牌名（正/逆位）」，然后先解释这张牌本身是什么样的人物/意象、在这个领域（如感情）通常代表什么，再说正逆位带来的变化，最后结合这个牌位和用户问题说明这意味着什么；最后一段是总结，且总结只出现在第二段末尾。'
+  : '1. 正文必须恰好五个自然段，空行分隔：总体回答、该牌与位置、情境整合、具体建议、接下来；不得输出标题、编号、emoji、开场白或分析过程。'}
 2. 逐张解读必须覆盖每个位置，写出对应牌名、正逆位、牌义及该位置的具体含义；只能使用上方牌面，禁止增删替换。
-3. 禁止巴纳姆式废话。每句判断都必须挂靠到具体的牌、位置或用户问题；单张牌时不要虚构牌间关系。
+3. 禁止巴纳姆式废话。每句判断都必须挂靠到具体的牌、位置或用户问题。单张牌时不要提“只有一张牌”“没有牌间关系可比较”或解释内部推理限制，也不要虚构其他牌。
 4. 不给绝对化预测，不做医疗/法律/投资建议，不承诺结果；不要附加固定免责声明。
-5. 最后一段给出合适的时间窗和具体、可执行的行动。
-6. 语气温柔但不讨好；总长度控制在 900 字以内。`;
+5. 最后一段给出与原问题相称的观察窗和具体行动；不得使用固定一周/两周模板。以当前日期为准，不安排已经过去的日期；月运势按对应阶段或领域解读，不把整月牌意写成必然事件。
+6. 语气温柔但不讨好；总长度控制在 900 字以内。
+7. 逐张解读按递进顺序写：先讲这张牌本身是什么、在这个领域通常代表什么，再讲正逆位带来的变化，最后结合牌位和用户问题说明这意味着什么；不要机械地写“这张牌的关键词是……”，也不要堆关键词。
+8. 若【用户问题】为空、或只是“抽塔罗/占卜/抽”这类没有具体内容的指令，不要生成笼统解读，直接回复一句请用户重新说明具体问题。${loveTime ? '\n9. 这是桃花/感情机会的时间流牌阵：三个月份位置分别看那个月是否有新的感情机会；只有某个月确实显示有机会时，才进一步解读对方特质、认识渠道或相处模式；没有机会迹象的月份不要硬编这些内容。' : ''}`;
 }
 
 export async function callLLM({ prompt, model, apiKey, baseUrl }) {
@@ -251,4 +314,44 @@ export async function callLLM({ prompt, model, apiKey, baseUrl }) {
   if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
   return data.choices?.[0]?.message?.content ?? '';
+}
+
+/** 个性化牌阵设计提示词：让 LLM 依据问题与用户指定方向生成 3–5 个牌位。 */
+export function buildSpreadPrompt({ question, direction }) {
+  return `你是塔罗牌阵设计师。根据用户的问题和明确指定的方向，设计一个 3–5 张的个性化牌阵。
+
+【用户问题】${question || '（未明确说明）'}
+【用户指定方向】${direction || '未指定'}
+
+只输出一个 JSON 对象，不要输出其他文字：
+{"name":"牌阵名","desc":"一句话说明","positions":[{"key":"p1","label":"位置名"},{"key":"p2","label":"位置名"}]}
+
+要求：位置名简短、具体、彼此不重复，3–5 个位置，共同覆盖用户指定的方向。`;
+}
+
+/** 把 LLM 返回的 JSON 解析成 spread 对象；解析失败返回 null。 */
+export function parseCustomSpread(text) {
+  try {
+    const cleaned = String(text ?? '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) return null;
+    const obj = JSON.parse(cleaned.slice(start, end + 1));
+    if (!obj || !Array.isArray(obj.positions) || !obj.positions.length) return null;
+    const positions = obj.positions.slice(0, 6).map((p, i) => ({
+      key: String(p?.key || `c${i + 1}`),
+      label: String(p?.label || `位置 ${i + 1}`).trim(),
+    }));
+    return {
+      id: 'custom',
+      name: String(obj.name || '自定义牌阵'),
+      desc: String(obj.desc || '围绕你指定方向的个性化牌阵'),
+      count: positions.length,
+      positions,
+      creditCost: 1,
+      premium: false,
+    };
+  } catch {
+    return null;
+  }
 }

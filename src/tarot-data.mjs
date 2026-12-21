@@ -182,6 +182,16 @@ export const SPREADS = [
     creditCost: 0, premium: false,
   },
   {
+    id: 'love-time', name: '桃花·时间流', desc: '三个月内桃花机会与脱单建议', count: 4,
+    positions: [
+      { key: 'm1', label: '第一个月' },
+      { key: 'm2', label: '第二个月' },
+      { key: 'm3', label: '第三个月' },
+      { key: 'advice', label: '脱单建议' },
+    ],
+    creditCost: 1, premium: false,
+  },
+  {
     id: 'dim4-relation', name: '四维关系牌阵', desc: '现状 / 对方 / 阻碍 / 走向', count: 4,
     positions: [
       { key: 'now', label: '你的现状' },
@@ -231,6 +241,88 @@ export const SPREADS = [
     ],
     creditCost: 2, premium: true,
   },
+  {
+    id: 'month-time', name: '月运势·时间线', desc: '总览 / 上中下旬 / 好消息 / 留意 / 建议', count: 7,
+    positions: [
+      { key: 'overview', label: '本月总览' },
+      { key: 'early', label: '上旬' },
+      { key: 'middle', label: '中旬' },
+      { key: 'late', label: '下旬' },
+      { key: 'goodNews', label: '本月助力' },
+      { key: 'caution', label: '需要留意' },
+      { key: 'advice', label: '行动建议' },
+    ],
+    creditCost: 2, premium: true,
+  },
+  {
+    id: 'month-domains', name: '月运势·生活领域', desc: '总览 / 四个生活领域 / 好消息 / 留意 / 建议', count: 8,
+    positions: [
+      { key: 'overview', label: '本月总览' },
+      { key: 'love', label: '感情与关系' },
+      { key: 'wealth', label: '财富与资源' },
+      { key: 'career', label: '事业与学业' },
+      { key: 'social', label: '人际与支持' },
+      { key: 'goodNews', label: '本月助力' },
+      { key: 'caution', label: '需要留意' },
+      { key: 'advice', label: '行动建议' },
+    ],
+    creditCost: 2, premium: true,
+  },
+  {
+    id: 'week-time', name: '周运势·时间线', desc: '总览 / 周初周中周末 / 助力 / 留意 / 建议', count: 7,
+    positions: [
+      { key: 'overview', label: '本周总览' },
+      { key: 'early', label: '周初' },
+      { key: 'middle', label: '周中' },
+      { key: 'late', label: '周末' },
+      { key: 'goodNews', label: '本周助力' },
+      { key: 'caution', label: '需要留意' },
+      { key: 'advice', label: '行动建议' },
+    ],
+    creditCost: 2, premium: true,
+  },
+  {
+    id: 'week-domains', name: '周运势·生活领域', desc: '总览 / 四个生活领域 / 助力 / 留意 / 建议', count: 8,
+    positions: [
+      { key: 'overview', label: '本周总览' },
+      { key: 'love', label: '感情与关系' },
+      { key: 'wealth', label: '财富与资源' },
+      { key: 'career', label: '事业与学业' },
+      { key: 'social', label: '人际与支持' },
+      { key: 'goodNews', label: '本周助力' },
+      { key: 'caution', label: '需要留意' },
+      { key: 'advice', label: '行动建议' },
+    ],
+    creditCost: 2, premium: true,
+  },
+  {
+    id: 'year-time', name: '年运势·季度线', desc: '总览 / 四季度 / 助力 / 留意 / 建议', count: 8,
+    positions: [
+      { key: 'overview', label: '年度总览' },
+      { key: 'q1', label: '第一季度' },
+      { key: 'q2', label: '第二季度' },
+      { key: 'q3', label: '第三季度' },
+      { key: 'q4', label: '第四季度' },
+      { key: 'goodNews', label: '年度助力' },
+      { key: 'caution', label: '需要留意' },
+      { key: 'advice', label: '行动建议' },
+    ],
+    creditCost: 2, premium: true,
+  },
+  {
+    id: 'year-domains', name: '年运势·生活领域', desc: '总览 / 四个生活领域 / 助力 / 留意 / 建议', count: 8,
+    positions: [
+      { key: 'overview', label: '年度总览' },
+      { key: 'love', label: '感情与关系' },
+      { key: 'wealth', label: '财富与资源' },
+      { key: 'career', label: '事业与学业' },
+      { key: 'social', label: '人际与支持' },
+      { key: 'goodNews', label: '年度助力' },
+      { key: 'caution', label: '需要留意' },
+      { key: 'advice', label: '行动建议' },
+    ],
+    creditCost: 2, premium: true,
+  },
 ];
 
 export const SPREADS_BY_ID = new Map(SPREADS.map((s) => [s.id, s]));
@@ -241,10 +333,13 @@ export const DIMENSION_SPREAD_MAP = {
   3: 'dim3-relation',
   4: 'dim4-relation',
   5: 'dim5-career',
+  7: 'month-time',
+  8: 'month-domains',
 };
 
 // 问题域 → 默认分析维度（AI 深挖后填槽，不自由生成）
 export const DOMAIN_PRESETS = {
+  桃花: { spreadId: 'love-time', dimensions: ['第一个月', '第二个月', '第三个月', '脱单建议'] },
   感情: { spreadId: 'dim4-relation', dimensions: ['你的现状', '对方的真实想法', '阻碍因素', '可能走向'] },
   事业: { spreadId: 'dim5-career', dimensions: ['现状', '你的优势', '阻力', '机会', '走向'] },
   复合: { spreadId: 'dim4-relation', dimensions: ['你的现状', '对方的真实想法', '阻碍因素', '可能走向'] },

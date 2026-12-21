@@ -98,6 +98,26 @@ db.exec(`
     created_at  INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS pending_clarifications (
+    channel     TEXT NOT NULL,
+    account_id  TEXT NOT NULL DEFAULT '',
+    peer_id     TEXT NOT NULL,
+    question    TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL,
+    PRIMARY KEY(channel, account_id, peer_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS pending_questions (
+    channel     TEXT NOT NULL,
+    account_id  TEXT NOT NULL DEFAULT '',
+    peer_id     TEXT NOT NULL,
+    question    TEXT NOT NULL,
+    created_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL,
+    PRIMARY KEY(channel, account_id, peer_id)
+  );
+
   CREATE TABLE IF NOT EXISTS events (
     id          TEXT PRIMARY KEY,
     kind        TEXT NOT NULL,
@@ -127,6 +147,7 @@ addColumnIfMissing('wechat_bindings', 'waitlist_requested_at', 'INTEGER');
 addColumnIfMissing('draw_sessions', 'seed', 'TEXT');
 addColumnIfMissing('draw_sessions', 'deck', 'TEXT');
 addColumnIfMissing('draw_sessions', 'entropy', 'TEXT');
+addColumnIfMissing('draw_sessions', 'orientations', 'TEXT');
 addColumnIfMissing('draw_sessions', 'shuffled_at', 'INTEGER');
 
 export function logEvent(kind, payload) {
@@ -233,6 +254,58 @@ export function getSession(token) {
   return db.prepare('SELECT * FROM draw_sessions WHERE token = ?').get(token);
 }
 
+export function savePendingClarification({ channel, accountId = '', peerId, question, ttlMinutes = 15 }) {
+  const ts = now();
+  db.prepare(
+    `INSERT OR REPLACE INTO pending_clarifications (channel, account_id, peer_id, question, created_at, expires_at)
+     VALUES (?,?,?,?,?,?)`,
+  ).run(channel, accountId, peerId, question, ts, ts + ttlMinutes * 60_000);
+}
+
+export function getPendingClarification({ channel, accountId = '', peerId }) {
+  const row = db.prepare(
+    'SELECT question, expires_at FROM pending_clarifications WHERE channel = ? AND account_id = ? AND peer_id = ?',
+  ).get(channel, accountId, peerId);
+  if (!row) return null;
+  if (row.expires_at < now()) {
+    clearPendingClarification({ channel, accountId, peerId });
+    return null;
+  }
+  return row;
+}
+
+export function clearPendingClarification({ channel, accountId = '', peerId }) {
+  return db.prepare(
+    'DELETE FROM pending_clarifications WHERE channel = ? AND account_id = ? AND peer_id = ?',
+  ).run(channel, accountId, peerId).changes > 0;
+}
+
+export function savePendingQuestion({ channel, accountId = '', peerId, question, ttlMinutes = 15 }) {
+  const ts = now();
+  db.prepare(
+    `INSERT OR REPLACE INTO pending_questions (channel, account_id, peer_id, question, created_at, expires_at)
+     VALUES (?,?,?,?,?,?)`,
+  ).run(channel, accountId, peerId, question, ts, ts + ttlMinutes * 60_000);
+}
+
+export function getPendingQuestion({ channel, accountId = '', peerId }) {
+  const row = db.prepare(
+    'SELECT question, expires_at FROM pending_questions WHERE channel = ? AND account_id = ? AND peer_id = ?',
+  ).get(channel, accountId, peerId);
+  if (!row) return null;
+  if (row.expires_at < now()) {
+    clearPendingQuestion({ channel, accountId, peerId });
+    return null;
+  }
+  return row;
+}
+
+export function clearPendingQuestion({ channel, accountId = '', peerId }) {
+  return db.prepare(
+    'DELETE FROM pending_questions WHERE channel = ? AND account_id = ? AND peer_id = ?',
+  ).run(channel, accountId, peerId).changes > 0;
+}
+
 export function expireSessions() {
   return db.prepare(
     "UPDATE draw_sessions SET status = 'expired' WHERE status = 'pending' AND expires_at < ?",
@@ -240,12 +313,12 @@ export function expireSessions() {
 }
 
 /** 洗牌阶段：把牌序和手势参数一起落库 */
-export function saveShuffle(token, { seed, deck, entropy }) {
+export function saveShuffle(token, { seed, deck, entropy, orientations }) {
   db.prepare(
     `UPDATE draw_sessions
-        SET status = 'shuffled', seed = ?, deck = ?, entropy = ?, shuffled_at = ?
+        SET status = 'shuffled', seed = ?, deck = ?, entropy = ?, orientations = ?, shuffled_at = ?
       WHERE token = ? AND status = 'pending'`,
-  ).run(seed, JSON.stringify(deck), JSON.stringify(entropy ?? {}), now(), token);
+  ).run(seed, JSON.stringify(deck), JSON.stringify(entropy ?? {}), JSON.stringify(orientations ?? []), now(), token);
   return getSession(token);
 }
 
