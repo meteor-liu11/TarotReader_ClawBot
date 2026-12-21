@@ -129,6 +129,11 @@ $soulSource = Join-Path $Root 'skills\tarot-divination\SOUL.md'
 if (Test-Path -LiteralPath $soulSource) {
   Copy-Item -LiteralPath $soulSource -Destination (Join-Path $Workspace 'SOUL.md') -Force
 }
+$identitySource = Join-Path $Root 'agent\IDENTITY.md'
+if (Test-Path -LiteralPath $identitySource) {
+  Copy-Item -LiteralPath $identitySource -Destination (Join-Path $Workspace 'IDENTITY.md') -Force
+  Run-OpenClaw @('agents','set-identity','--agent','tarot','--from-identity')
+}
 $skillMain = Join-Path $Root 'skills\tarot-divination'
 $skillMethod = Join-Path $Root 'skills\case-tarot'
 Run-OpenClaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
