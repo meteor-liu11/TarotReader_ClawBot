@@ -163,6 +163,31 @@ $envText = @(
 [System.IO.File]::WriteAllText($EnvFile, $envText, [System.Text.UTF8Encoding]::new($false))
 Write-Host '  Wrote .env (gitignored).' -ForegroundColor Green
 
+if ($mode -eq 'llm') {
+  Write-Host '  Configuring the OpenClaw model provider for the tarot agent ...' -ForegroundColor Cyan
+  $baseUri = [System.Uri]$base
+  $providerId = 'custom'
+  if ($baseUri.Host -match '(^|\.)openai\.com$') { $providerId = 'openai' }
+  elseif ($baseUri.Host -match 'deepseek') { $providerId = 'deepseek' }
+  $providers = @{}
+  $providers[$providerId] = @{
+    baseUrl = $base
+    apiKey  = $key
+    api     = 'openai-completions'
+    models  = @(@{ id = $model; name = $model })
+  }
+  $providerPatch = @{ models = @{ providers = $providers } } | ConvertTo-Json -Depth 8
+  $patchFile = Join-Path $env:TEMP 'tarot-openclaw-provider.json'
+  [System.IO.File]::WriteAllText($patchFile, $providerPatch, [System.Text.UTF8Encoding]::new($false))
+  try {
+    Run-OpenClaw @('config','patch','--file',$patchFile)
+    Run-OpenClaw @('models','set', ($providerId + '/' + $model))
+  } finally {
+    Remove-Item -LiteralPath $patchFile -Force -ErrorAction SilentlyContinue
+  }
+  Write-Host ("  OpenClaw model provider ready: {0}/{1}" -f $providerId, $model) -ForegroundColor Green
+}
+
 # Record what setup owns so uninstall.ps1 can clean up safely.
 $marker = [ordered]@{
   installedBy = 'setup.ps1'
@@ -177,6 +202,6 @@ $markerJson = ConvertTo-Json -InputObject $marker
 # 6. Start local demo
 Step '6' 'Starting local demo'
 Write-Host '  Open http://127.0.0.1:8787/ to try the full draw flow (mock gateway).' -ForegroundColor Green
-Write-Host '  For real WeChat: install the Tencent openclaw-weixin plugin, configure the tarot chat model, then start the Gateway.' -ForegroundColor DarkGray
+Write-Host '  For real WeChat: install the Tencent openclaw-weixin plugin, then start the Gateway.' -ForegroundColor DarkGray
 Set-Location $Root
 & node .\src\server.mjs
