@@ -122,6 +122,11 @@ if ($agentExit -ne 0) {
     throw ("Could not create the tarot agent. " + $agentText)
   }
 }
+Run-OpenClaw @('agents','bind','--agent','tarot','--bind','openclaw-weixin')
+$soulSource = Join-Path $Root 'skills\tarot-divination\SOUL.md'
+if (Test-Path -LiteralPath $soulSource) {
+  Copy-Item -LiteralPath $soulSource -Destination (Join-Path $Workspace 'SOUL.md') -Force
+}
 $skillMain = Join-Path $Root 'skills\tarot-divination'
 $skillMethod = Join-Path $Root 'skills\case-tarot'
 Run-OpenClaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
