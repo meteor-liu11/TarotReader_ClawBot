@@ -34,8 +34,12 @@ function Ask([string]$prompt, [string]$default) {
 function Run-OpenClaw([string[]]$OpenClawArgs) {
   $oc = Get-Command openclaw -ErrorAction SilentlyContinue
   if (-not $oc) { throw 'openclaw CLI is not available on PATH.' }
-  & $oc.Source @OpenClawArgs
-  if ($LASTEXITCODE -ne 0) {
+  $prevPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  & $oc.Source @OpenClawArgs 2>&1 | Out-Null
+  $ocExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevPreference
+  if ($ocExit -ne 0) {
     throw ("openclaw command failed: openclaw " + ($OpenClawArgs -join ' '))
   }
 }
@@ -78,7 +82,10 @@ if (-not $openclawExistedBefore) {
     throw 'openclaw CLI is required.'
   }
 }
+$prevPreference = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 $ocVersion = (& openclaw --version 2>&1 | Out-String).Trim()
+$ErrorActionPreference = $prevPreference
 if (-not $ocVersion) { throw 'openclaw CLI is installed but did not return a version.' }
 Write-Host ("  " + $ocVersion)
 
@@ -102,8 +109,12 @@ if ($stateExistedBefore) {
 
 # 4. Tarot agent + skills
 Step '4' 'Creating tarot agent and installing skills'
+$prevPreference = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 $agentOutput = & openclaw agents add tarot --workspace $Workspace 2>&1
-if ($LASTEXITCODE -ne 0) {
+$agentExit = $LASTEXITCODE
+$ErrorActionPreference = $prevPreference
+if ($agentExit -ne 0) {
   $agentText = ($agentOutput | Out-String)
   if ($agentText -notmatch 'already exists|already added|already registered') {
     throw ("Could not create the tarot agent. " + $agentText)
