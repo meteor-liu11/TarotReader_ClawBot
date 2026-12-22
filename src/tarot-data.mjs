@@ -161,7 +161,6 @@ export const SPREADS = [
   {
     id: 'single', name: '单张指引', desc: '一张牌看当下最需要看见的', count: 1,
     positions: [{ key: 'focus', label: '此刻的指引' }],
-    creditCost: 0, premium: false,
   },
   {
     id: 'three-time', name: '三牌阵 · 时间流', desc: '过去 / 现在 / 未来', count: 3,
@@ -170,7 +169,6 @@ export const SPREADS = [
       { key: 'present', label: '现在' },
       { key: 'future', label: '未来' },
     ],
-    creditCost: 0, premium: false,
   },
   {
     id: 'dim3-relation', name: '三维关系牌阵', desc: '现状 / 阻碍 / 走向', count: 3,
@@ -179,7 +177,6 @@ export const SPREADS = [
       { key: 'block', label: '阻碍' },
       { key: 'trend', label: '走向' },
     ],
-    creditCost: 0, premium: false,
   },
   {
     id: 'love-time', name: '桃花·时间流', desc: '三个月内桃花机会与脱单建议', count: 4,
@@ -189,7 +186,6 @@ export const SPREADS = [
       { key: 'm3', label: '第三个月' },
       { key: 'advice', label: '脱单建议' },
     ],
-    creditCost: 1, premium: false,
   },
   {
     id: 'dim4-relation', name: '四维关系牌阵', desc: '现状 / 对方 / 阻碍 / 走向', count: 4,
@@ -199,7 +195,6 @@ export const SPREADS = [
       { key: 'block', label: '阻碍因素' },
       { key: 'trend', label: '可能走向' },
     ],
-    creditCost: 1, premium: false,
   },
   {
     id: 'dim5-career', name: '五维事业牌阵', desc: '现状 / 优势 / 阻力 / 机会 / 走向', count: 5,
@@ -210,7 +205,6 @@ export const SPREADS = [
       { key: 'chance', label: '机会' },
       { key: 'trend', label: '走向' },
     ],
-    creditCost: 1, premium: false,
   },
   {
     id: 'celtic-cross', name: '凯尔特十字', desc: '十张牌的全景深度剖析', count: 10,
@@ -226,7 +220,6 @@ export const SPREADS = [
       { key: 'hopes', label: '希望与恐惧' },
       { key: 'outcome', label: '最终结果' },
     ],
-    creditCost: 3, premium: true,
   },
   {
     id: 'horseshoe', name: '马蹄形牌阵', desc: '七张牌梳理来龙去脉', count: 7,
@@ -239,7 +232,6 @@ export const SPREADS = [
       { key: 'advice', label: '应对建议' },
       { key: 'outcome', label: '结果' },
     ],
-    creditCost: 2, premium: true,
   },
   {
     id: 'month-time', name: '月运势·时间线', desc: '总览 / 上中下旬 / 好消息 / 留意 / 建议', count: 7,
@@ -252,7 +244,6 @@ export const SPREADS = [
       { key: 'caution', label: '需要留意' },
       { key: 'advice', label: '行动建议' },
     ],
-    creditCost: 2, premium: true,
   },
   {
     id: 'month-domains', name: '月运势·生活领域', desc: '总览 / 四个生活领域 / 好消息 / 留意 / 建议', count: 8,
@@ -266,7 +257,6 @@ export const SPREADS = [
       { key: 'caution', label: '需要留意' },
       { key: 'advice', label: '行动建议' },
     ],
-    creditCost: 2, premium: true,
   },
   {
     id: 'week-time', name: '周运势·时间线', desc: '总览 / 周初周中周末 / 助力 / 留意 / 建议', count: 7,
@@ -279,7 +269,6 @@ export const SPREADS = [
       { key: 'caution', label: '需要留意' },
       { key: 'advice', label: '行动建议' },
     ],
-    creditCost: 2, premium: true,
   },
   {
     id: 'week-domains', name: '周运势·生活领域', desc: '总览 / 四个生活领域 / 助力 / 留意 / 建议', count: 8,
@@ -293,7 +282,6 @@ export const SPREADS = [
       { key: 'caution', label: '需要留意' },
       { key: 'advice', label: '行动建议' },
     ],
-    creditCost: 2, premium: true,
   },
   {
     id: 'year-time', name: '年运势·季度线', desc: '总览 / 四季度 / 助力 / 留意 / 建议', count: 8,
@@ -307,7 +295,6 @@ export const SPREADS = [
       { key: 'caution', label: '需要留意' },
       { key: 'advice', label: '行动建议' },
     ],
-    creditCost: 2, premium: true,
   },
   {
     id: 'year-domains', name: '年运势·生活领域', desc: '总览 / 四个生活领域 / 助力 / 留意 / 建议', count: 8,
@@ -321,7 +308,6 @@ export const SPREADS = [
       { key: 'caution', label: '需要留意' },
       { key: 'advice', label: '行动建议' },
     ],
-    creditCost: 2, premium: true,
   },
 ];
 

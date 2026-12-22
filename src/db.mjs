@@ -16,7 +16,6 @@ db.exec(`
     id          TEXT PRIMARY KEY,
     created_at  INTEGER NOT NULL,
     status      TEXT NOT NULL DEFAULT 'active',
-    credits     INTEGER NOT NULL DEFAULT 0,
     is_minor    INTEGER NOT NULL DEFAULT 0
   );
 
@@ -71,27 +70,6 @@ db.exec(`
     created_at    INTEGER NOT NULL
   );
 
-  CREATE TABLE IF NOT EXISTS credit_ledger (
-    id            TEXT PRIMARY KEY,
-    user_id       TEXT NOT NULL REFERENCES users(id),
-    delta         INTEGER NOT NULL,
-    reason        TEXT NOT NULL,
-    ref_id        TEXT,
-    balance_after INTEGER NOT NULL,
-    created_at    INTEGER NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS redeem_codes (
-    code        TEXT PRIMARY KEY,
-    batch_id    TEXT NOT NULL,
-    credits     INTEGER NOT NULL,
-    status      TEXT NOT NULL DEFAULT 'unused',
-    used_by     TEXT,
-    used_at     INTEGER,
-    expires_at  INTEGER,
-    created_at  INTEGER NOT NULL
-  );
-
   CREATE TABLE IF NOT EXISTS idempotency (
     key         TEXT PRIMARY KEY,
     response    TEXT,
@@ -127,7 +105,6 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_sessions_user   ON draw_sessions(user_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_draws_user      ON draws(user_id, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_ledger_user     ON credit_ledger(user_id, created_at DESC);
 `);
 
 export const now = () => Date.now();
@@ -172,23 +149,16 @@ export function findOrCreateBinding({ channel, accountId = '', peerId, nickname 
   ).get(channel, accountId, peerId);
   if (existing) return existing;
 
-  // 新用户赠送体验点数（否则高级牌阵一上来就付不了费，转化会崩）
-  const welcome = Number(process.env.WELCOME_CREDITS ?? 5);
   const userId = uid();
   const ts = now();
-  db.prepare('INSERT INTO users (id, created_at, credits) VALUES (?,?,?)').run(userId, ts, welcome);
-  if (welcome > 0) {
-    db.prepare(
-      'INSERT INTO credit_ledger (id, user_id, delta, reason, ref_id, balance_after, created_at) VALUES (?,?,?,?,?,?,?)',
-    ).run(uid(), userId, welcome, 'welcome', null, welcome, ts);
-  }
+  db.prepare('INSERT INTO users (id, created_at) VALUES (?,?)').run(userId, ts);
   const id = uid();
   // 新绑定初始关闭；本机真实入站请求到达时会自动授权。
   db.prepare(
     `INSERT INTO wechat_bindings (id, user_id, channel, account_id, peer_id, nickname, allowlisted, created_at)
      VALUES (?,?,?,?,?,?,0,?)`,
   ).run(id, userId, channel, accountId, peerId, nickname ?? null, ts);
-  logEvent('binding.created', { channel, accountId, peerId, userId, welcomeCredits: welcome });
+  logEvent('binding.created', { channel, accountId, peerId, userId });
   return db.prepare('SELECT * FROM wechat_bindings WHERE id = ?').get(id);
 }
 
@@ -363,32 +333,6 @@ export function historyFor(userId, limit = 20) {
      WHERE d.user_id = ?
      ORDER BY d.created_at DESC LIMIT ?`,
   ).all(userId, limit);
-}
-
-// ── 点数 ────────────────────────────────────────────────
-export function credit(userId, delta, reason, refId = null) {
-  const tx = db.prepare('SELECT credits FROM users WHERE id = ?').get(userId);
-  if (!tx) throw new Error('用户不存在');
-  const balance = tx.credits + delta;
-  if (balance < 0) throw new Error('点数不足');
-  db.prepare('UPDATE users SET credits = ? WHERE id = ?').run(balance, userId);
-  db.prepare(
-    'INSERT INTO credit_ledger (id, user_id, delta, reason, ref_id, balance_after, created_at) VALUES (?,?,?,?,?,?,?)',
-  ).run(uid(), userId, delta, reason, refId, balance, now());
-  return balance;
-}
-
-export function redeemCode(code, userId) {
-  const row = db.prepare('SELECT * FROM redeem_codes WHERE code = ?').get(code);
-  if (!row) return { ok: false, reason: '兑换码不存在' };
-  if (row.status !== 'unused') return { ok: false, reason: '兑换码已被使用' };
-  if (row.expires_at && row.expires_at < now()) return { ok: false, reason: '兑换码已过期' };
-
-  db.prepare('UPDATE redeem_codes SET status = ?, used_by = ?, used_at = ? WHERE code = ?')
-    .run('used', userId, now(), code);
-  const balance = credit(userId, row.credits, 'redeem', code);
-  logEvent('redeem.used', { code, userId, credits: row.credits });
-  return { ok: true, credits: row.credits, balance };
 }
 
 // ── 幂等 ────────────────────────────────────────────────

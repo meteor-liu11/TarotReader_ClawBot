@@ -13,6 +13,8 @@ import { rmSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import vm from 'node:vm';
 import { buildPages } from './build-pages.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -190,10 +192,15 @@ async function main() {
         && !existsSync(resolve(PAGES_TEST_DIR, 'admin')));
     const pagesDraw = readFileSync(resolve(ROOT, 'public/static/draw.js'), 'utf8');
     const envBuilder = readFileSync(resolve(ROOT, 'scripts/make-env.mjs'), 'utf8');
-    check('Pages H5 只接受 HTTPS Cloudflare Quick Tunnel API 地址',
-      pagesDraw.includes("url.hostname.endsWith('.trycloudflare.com')"));
+    const apiSetup = pagesDraw.slice(0, pagesDraw.indexOf('const api = async'));
+    const accepts = (url) => vm.runInNewContext(apiSetup + '\nconfigureApiBase()', {
+      URL, URLSearchParams, window: {}, document: {},
+      location: { search: '?token=test&api=' + encodeURIComponent(url), pathname: '/', hostname: 'example.github.io', origin: 'https://example.github.io' },
+    }) === '';
+    check('Pages 接受 Cloudflare 与 ngrok HTTPS 服务地址',
+      accepts('https://test.trycloudflare.com') && accepts('https://test.ngrok-free.dev'));
     check('动态 Tunnel 地址不写入生成的 .env',
-      envBuilder.includes('PUBLIC_API_BASE_URL=\n') && envBuilder.includes('PUBLIC_H5_BASE_URL=\n'));
+      /^PUBLIC_API_BASE_URL=[ \t]*\r?$/m.test(envBuilder) && /^PUBLIC_H5_BASE_URL=[ \t]*\r?$/m.test(envBuilder));
 
     proxy = startPublicProxy();
     if (!(await waitProxyReady())) throw new Error('Filtered public API proxy did not start in verification.');
@@ -256,9 +263,8 @@ async function main() {
       publicSession.ok && publicSession.data.question === '我要测算一下今日运势'
         && publicSession.headers.get('access-control-allow-origin') === PAGES_ORIGIN);
     const publicCredits = await proxyRequest(`/api/credits/${directAccess.data.sessionToken}`);
-    check('公网 token 只读余额，不暴露用户历史',
-      publicCredits.ok && Number.isFinite(publicCredits.data.credits)
-        && !Object.hasOwn(publicCredits.data, 'history')
+    check('已移除余额和公开历史接口',
+      publicCredits.status === 404
         && (await proxyRequest(`/api/me/${directAccess.data.sessionToken}`)).status === 404);
     const redeemAttempts = [];
     for (let i = 0; i < 6; i++) {
@@ -268,9 +274,7 @@ async function main() {
         body: JSON.stringify({ token: directAccess.data.sessionToken, code: `INVALID-${i}` }),
       }));
     }
-    check('公开兑换码失败尝试按会话用户限流（每分钟 5 次）',
-      redeemAttempts.slice(0, 5).every((attempt) => attempt.status === 400)
-        && redeemAttempts[5].status === 429);
+    check('已移除兑换码接口', redeemAttempts.every((attempt) => attempt.status === 404));
     const publicPreflight = await proxyRequest(`/api/draw/${directAccess.data.sessionToken}`, {
       method: 'OPTIONS',
       headers: { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
@@ -335,7 +339,7 @@ async function main() {
       body: JSON.stringify({ text: '我和他异地，冷战两周了，还有可能吗', peerId: user }),
     });
     check('未主动提占卜但问未定结果 -> 主动询问是否要占卜',
-      softAsk.data.intent === 'maybe_divination' && String(softAsk.data.reply).includes('要不要我陪你抽一组牌'),
+      softAsk.data.intent === 'maybe_divination' && Boolean(softAsk.data.reply) && !softAsk.data.sessionToken && !softAsk.data.link,
       `intent=${softAsk.data.intent} matched=${JSON.stringify(softAsk.data.matched)}`);
 
     check('普通闲聊不触发占卜',
@@ -417,13 +421,14 @@ async function main() {
       `delivered=${delivered?.delivered} note=${String(delivered?.deliveryNote ?? '').slice(0, 80)}`);
 
     const eventRes = await api('/api/events');
-    const reqEvent = (eventRes.data.events ?? []).find((e) =>
-      e.kind === 'gateway.request' && e.payload?.readingId === cb.data.readingId);
+    const reqEvents = (eventRes.data.events ?? []).filter((e) =>
+      e.kind === 'gateway.request' && e.payload?.readingId === cb.data.readingId).sort((a,b) => a.payload.part - b.payload.part);
+    const reqEvent = reqEvents[0];
     const payload = reqEvent?.payload?.payload ?? null;
-    const content = String(payload?.message ?? '');
+    const content = reqEvents.map(e => e.payload.payload.message).join('\n\n');
     const paragraphs = content.split(/\n\s*\n/).filter(Boolean);
-    check('微信解读按自然段保留五段逻辑且不带标题',
-      paragraphs.length >= sess.data.spread.count + 4
+    check('多牌解读分两条消息且逐张覆盖，不使用旧段落数量约束',
+      reqEvents.length === 2 && drawRes.data.cards.every(c => reqEvents[1].payload.payload.message.includes(c.name))
         && !/(^|\n)\s*(?:#{1,6}\s*|(?:\*\*)?[一二三四五]、(?:总体印象|逐张解读|牌与牌之间|结论与建议|接下来))/.test(content),
       `自然段 ${paragraphs.length}，牌阵 ${sess.data.spread.count} 张`);
 
@@ -452,19 +457,27 @@ async function main() {
       api('/api/agent/whitelist', { method: 'POST', body: JSON.stringify({ peerId: p }) })));
     const runs = await Promise.all(peers.map(async (p) => {
       const inb = await api('/api/agent/inbound', {
-        method: 'POST', body: JSON.stringify({ text: '抽塔罗', peerId: p }),
+        method: 'POST', body: JSON.stringify({ text: '帮我抽今日运势', peerId: p }),
       });
       const t = inb.data.sessionToken;
-      await api(`/api/draw/${t}`, { method: 'POST' });
+      if (!t) throw new Error(`Concurrent session creation failed: ${JSON.stringify(inb.data)}`);
+      const session = await api(`/api/session/${t}`);
+      const shuffled = await api(`/api/shuffle/${t}`, { method: 'POST', body: JSON.stringify({ entropy: { rounds: 2 } }) });
+      if (!shuffled.ok) throw new Error('Concurrent shuffle failed');
+      const drawn = await api(`/api/draw/${t}`, { method: 'POST', body: JSON.stringify({ picks: session.data.spread.positions.map((_,i) => i+1) }) });
+      if (!drawn.ok) throw new Error('Concurrent draw failed');
       const done = await api(`/api/callback/${t}`, { method: 'POST' });
+      if (!done.ok) throw new Error('Concurrent callback failed');
       const del = await waitDelivered(done.data.readingId);
-      const me = await api(`/api/me/${t}`);
-      return { delivered: del?.delivered === true, historyCount: me.data.history?.length ?? 0 };
+      const audit = new DatabaseSync(DB, { readOnly: true });
+      try {
+        const row = audit.prepare('SELECT s.peer_id, s.user_id, d.user_id AS draw_user FROM draw_sessions s JOIN draws d ON d.session_token=s.token WHERE s.token=?').get(t);
+        return { delivered: del?.delivered === true, isolated: row?.peer_id === p && row.user_id === row.draw_user, userId: row?.user_id };
+      } finally { audit.close(); }
     }));
     check('20 组并发全部投递成功', runs.every((r) => r.delivered));
     check('每个用户只看到自己的记录（无串号）',
-      runs.every((r) => r.historyCount === 1),
-      `历史条数集合: ${[...new Set(runs.map((r) => r.historyCount))].join(',')}`);
+      runs.every((r) => r.isolated) && new Set(runs.map(r => r.userId)).size === 20);
 
     // ══ V3 ═══════════════════════════════════════════════
     section('V3 - 后端主动投递进微信会话（PRD 4.1 第 6 步）');

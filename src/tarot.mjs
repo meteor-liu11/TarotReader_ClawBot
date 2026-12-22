@@ -335,8 +335,6 @@ export function fallbackCustomSpread(direction) {
       { key: 'trend', label: '走向' },
       { key: 'focus', label },
     ],
-    creditCost: 1,
-    premium: false,
   };
 }
 

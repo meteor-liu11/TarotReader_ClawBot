@@ -14,7 +14,6 @@
     "pages:build": "node scripts/build-pages.mjs",
     "play-smoke": "node scripts/play-smoke.mjs",
     "ui-smoke": "node scripts/ui-smoke.mjs",
-    "seed-codes": "node scripts/seed-codes.mjs",
     "reset": "node scripts/reset.mjs"
   },
   "dependencies": {}

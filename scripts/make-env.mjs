@@ -57,7 +57,6 @@ SESSION_TTL_MINUTES=10
 INTERNAL_HMAC_SECRET=${process.env.INTERNAL_HMAC_SECRET ?? 'demo-internal-secret'}
 RATE_PER_MINUTE=5
 RATE_PER_DAY=30
-WELCOME_CREDITS=5
 
 # ── 真实网关 ──────────────────────────────────────────
 GATEWAY_MODE=live

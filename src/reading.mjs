@@ -3,7 +3,7 @@ import { CARDS_BY_ID, SUITS } from './tarot-data.mjs';
 import { enrichDraw, resolveSpread } from './tarot.mjs';
 
 // ══════════════════════════════════════════════════════════
-// 解读生成：固定五段式结构，AI 只填内容不改结构
+// 解读生成：按统一契约组织单牌与多牌输出
 //   ① 一句话总览  ② 逐维度解读  ③ 牌间关系
 //   ④ 结论与建议  ⑤ 行动项 + 时间窗；输出不带小标题和固定免责声明
 // ══════════════════════════════════════════════════════════
@@ -355,8 +355,6 @@ export function parseCustomSpread(text) {
       desc: String(obj.desc || '围绕你指定方向的个性化牌阵'),
       count: positions.length,
       positions,
-      creditCost: 1,
-      premium: false,
     };
   } catch {
     return null;

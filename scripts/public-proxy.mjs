@@ -12,11 +12,10 @@ if (!PAGES_ORIGIN || !/^https:\/\//i.test(PAGES_ORIGIN)) {
 
 const id = '[A-Za-z0-9_-]{1,200}';
 const routes = [
-  ['GET', new RegExp(`^/api/(?:session|credits)/${id}$`)],
+  ['GET', new RegExp(`^/api/session/${id}$`)],
   ['GET', new RegExp(`^/api/reading/${id}$`)],
   ['GET', /^\/api\/(?:cards|spreads)$/],
   ['POST', new RegExp(`^/api/(?:shuffle|draw|callback)/${id}$`)],
-  ['POST', /^\/api\/redeem$/],
 ];
 
 function allowedRoute(method, pathname) {
