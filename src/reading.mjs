@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { CARDS_BY_ID, SUITS } from './tarot-data.mjs';
 import { enrichDraw, resolveSpread } from './tarot.mjs';
 
@@ -278,27 +279,33 @@ export function buildPrompt({ draw, spreadId, needCard, question }) {
     return `${c.positionLabel}: ${c.name} / ${card.nameEn}（${c.reversed ? '逆位' : '正位'}）关键词: ${c.keywords.join('、')}`;
   }).join('\n');
 
-  return `你是一位温柔、专业、不说空话的塔罗解读师。你的用户是 18-35 岁的年轻人。
-
-【用户问题】${question || '（未明确说明）'}
-【议题域】${needCard?.domain ?? '日常'}
+  const contract = readFileSync(new URL('../skills/tarot-reading/references/reading-contract.md', import.meta.url), 'utf8');
+  const selected = [...new Set(enriched.map(c => c.cardId))].map(id => {
+    if (!CARDS_BY_ID.has(id)) throw new Error('Unknown card reference');
+    return readFileSync(new URL(`../skills/tarot-card-meanings/references/cards/${id}.md`, import.meta.url), 'utf8');
+  }).join('\n\n');
+  const structure = enriched.map(c => {
+    const card = CARDS_BY_ID.get(c.cardId);
+    return { position: c.positionLabel, name: c.name, arcana: card.arcana,
+      element: card.suit ? SUITS[card.suit].element : null,
+      court: card.arcana === 'minor' && card.rank >= 11,
+      number: card.arcana === 'minor' && card.rank <= 10 ? card.rank : null };
+  });
+  return `你是阿布，正在解释用户真实抽出的牌。以下契约适用于所有牌阵。
+${contract}
+【用户问题】${question || '（未明确说明：请先确认问题，不生成解读）'}
 【已知线索】${needCard?.clues?.join('、') || '无'}
-【当前日期】${new Date().toLocaleDateString('zh-CN')}
-
-【牌面（已由系统确定性抽出，不得更改、不得新增、不得替换）】
+【当前日期】${new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })}
+【真实牌面】
 ${cards}
-
-【硬性要求】
-${multi
-  ? '1. 这是多牌解读，输出必须恰好分成两段，中间只放一个分隔行 ===PART2===。第一段只允许写：①一句中心判断直接回应问题；②挑最值得说的整体特征来讲（例如某种花色缺失、某种元素明显偏多、大牌或宫廷牌偏多、数字偏大偏小等），并说明这带来什么感觉或重点；不要机械地把大阿卡纳、宫廷牌、每种花色、每张数字牌的数量全部报一遍，没有信息量的就省略。第一段绝对不要逐张描述任何单张牌，也不要写建议或总结。第二段：逐张详细解读，每张牌单独成段、空行分隔；每段先写“在「牌位」抽到「牌名（正/逆位）」，然后先解释这张牌本身是什么样的人物/意象、在这个领域（如感情）通常代表什么，再说正逆位带来的变化，最后结合这个牌位和用户问题说明这意味着什么；最后一段是总结，且总结只出现在第二段末尾。'
-  : '1. 正文必须恰好五个自然段，空行分隔：总体回答、该牌与位置、情境整合、具体建议、接下来；不得输出标题、编号、emoji、开场白或分析过程。'}
-2. 逐张解读必须覆盖每个位置，写出对应牌名、正逆位、牌义及该位置的具体含义；只能使用上方牌面，禁止增删替换。
-3. 禁止巴纳姆式废话。每句判断都必须挂靠到具体的牌、位置或用户问题。单张牌时不要提“只有一张牌”“没有牌间关系可比较”或解释内部推理限制，也不要虚构其他牌。
-4. 不给绝对化预测，不做医疗/法律/投资建议，不承诺结果；不要附加固定免责声明。
-5. 最后一段给出与原问题相称的观察窗和具体行动；不得使用固定一周/两周模板。以当前日期为准，不安排已经过去的日期；月运势按对应阶段或领域解读，不把整月牌意写成必然事件。
-6. 语气温柔但不讨好；总长度控制在 900 字以内。
-7. 逐张解读按递进顺序写：先讲这张牌本身是什么、在这个领域通常代表什么，再讲正逆位带来的变化，最后结合牌位和用户问题说明这意味着什么；不要机械地写“这张牌的关键词是……”，也不要堆关键词。
-8. 若【用户问题】为空、或只是“抽塔罗/占卜/抽”这类没有具体内容的指令，不要生成笼统解读，直接回复一句请用户重新说明具体问题。${loveTime ? '\n9. 这是桃花/感情机会的时间流牌阵：三个月份位置分别看那个月是否有新的感情机会；只有某个月确实显示有机会时，才进一步解读对方特质、认识渠道或相处模式；没有机会迹象的月份不要硬编这些内容。' : ''}`;
+【结构事实，供选择值得解释的特征，不逐项播报】
+${JSON.stringify(structure)}
+【仅本次牌的参考含义；按实际方向和牌位选择，不照抄】
+${selected}
+【本次格式】${multi ? '两条消息，中间独立一行 ===PART2===；每张一段，覆盖总览牌在内的所有位置。' : '一条消息，五个自然段，解释实际出现的一张牌。'}
+${loveTime ? '本题是新的感情机会；人物特征只能在有条件的机会解释中出现，不假定已有具体对象。' : ''}
+字数随牌数和解释需要调整，多牌通常每张120—200字，优先保证含义到问题的连接完整。
+`;
 }
 
 export async function callLLM({ prompt, model, apiKey, baseUrl }) {

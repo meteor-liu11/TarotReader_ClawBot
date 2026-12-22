@@ -67,8 +67,12 @@ if ($hooksPatch.hooks.Count -gt 0) {
 
 if (-not $SkipSkillSync) {
   Write-Host 'Syncing the updated tarot skill to the tarot Agent ...' -ForegroundColor Cyan
-  & $OpenClawCommand skills install $SkillRoot --agent tarot --as tarot-divination --force
+  & $OpenClawCommand skills install (Join-Path $DemoRoot 'skills\tarot-divination') --agent tarot --as tarot-divination --force
   if ($LASTEXITCODE -ne 0) { throw 'Skill synchronization failed.' }
+  foreach ($skillName in @('tarot-reading', 'tarot-card-meanings')) {
+    & $OpenClawCommand skills install (Join-Path $DemoRoot ('skills\' + $skillName)) --agent tarot --as $skillName --force
+    if ($LASTEXITCODE -ne 0) { throw "Skill synchronization failed: $skillName" }
+  }
 }
 
 $pluginStatus = ''

@@ -135,9 +135,10 @@ if (Test-Path -LiteralPath $identitySource) {
   Run-OpenClaw @('agents','set-identity','--agent','tarot','--from-identity')
 }
 $skillMain = Join-Path $Root 'skills\tarot-divination'
-$skillMethod = Join-Path $Root 'skills\case-tarot'
+$skillMethod = Join-Path $Root 'skills\tarot-reading'
 Run-OpenClaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
-Run-OpenClaw @('skills','install',$skillMethod,'--agent','tarot','--as','case-tarot','--force')
+Run-OpenClaw @('skills','install',$skillMethod,'--agent','tarot','--as','tarot-reading','--force')
+Run-OpenClaw @('skills','install',(Join-Path $Root 'skills\tarot-card-meanings'),'--agent','tarot','--as','tarot-card-meanings','--force')
 
 # 5. Model API for readings
 Step '5' 'Configuring the reading model'

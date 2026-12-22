@@ -31,7 +31,8 @@
 
 ```powershell
 openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\longnv-style-tarot --agent your-agent --as longnv-style-tarot --force
+openclaw skills install .\skills\tarot-reading --agent your-agent --as tarot-reading --force
+openclaw skills install .\skills\tarot-card-meanings --agent your-agent --as tarot-card-meanings --force
 ```
 
 说明：只装技能不会获得真实抽牌能力；真实牌面仍需本仓库后端或你自己的抽牌服务。

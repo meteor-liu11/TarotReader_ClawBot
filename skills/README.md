@@ -1,7 +1,7 @@
 # Skills（可直接装进你自己的 Agent）
 
 这个目录把 ClawBot 的“技能”单独拆出来，方便你只下载技能、不下载整套后端。
-一共两层：
+解读能力分为 `tarot-reading` 方法层和 `tarot-card-meanings` 牌义层，配合微信或豆包的对话入口使用。每次只读本次抽到的单牌文件。更新说明见 [技能同步说明](../docs/SKILL-SYNC.md)。
 
 ## 1. `tarot-divination` —— 对话与抽牌闭环
 
@@ -19,7 +19,7 @@
 openclaw skills install ./skills/tarot-divination --agent your-agent --as tarot-divination --force
 ```
 
-## 2. `case-tarot` —— 图像优先的解牌方法
+## 2. `tarot-reading` —— 图像优先的解牌方法
 
 负责：先看牌面图像、把多张牌读成一段情境、用牌组关系校准单牌、逆位不机械反义。
 这是“怎么解读”的方法层，可以单独用在你自己的塔罗 agent 里（只要你能提供真实牌名/牌位/正逆位）。
@@ -27,10 +27,10 @@ openclaw skills install ./skills/tarot-divination --agent your-agent --as tarot-
 安装：
 
 ```powershell
-openclaw skills install ./skills/case-tarot --agent your-agent --as case-tarot --force
+openclaw skills install ./skills/tarot-reading --agent your-agent --as tarot-reading --force
 ```
 
-两个技能建议一起装：`tarot-divination` 管流程，`case-tarot` 管解读方法。
+微信使用时三个技能一起装：`tarot-divination` 管流程，`tarot-reading` 管解读方法，`tarot-card-meanings` 提供按需牌义。
 
 ## 3. `tarot-agent` —— 豆包工作本地唤醒版
 
@@ -46,9 +46,9 @@ openclaw skills install ./skills/case-tarot --agent your-agent --as case-tarot -
 负责：回答“这张牌代表什么、在当前问题里怎么读”。按“母题 / 正位 / 逆位 / 读它”的正逻辑组织，覆盖 22 张大阿卡纳和 56 张小阿卡纳（权杖、圣杯、宝剑、星币）。
 
 - `SKILL.md`：使用规则（正逻辑、先牌义后角度、只取需要的条目）。
-- `references/cards.md`：78 张牌的完整牌义索引。
+- `references/index.md + references/cards/<cardId>.md`：78 张牌的完整牌义索引。
 
-它不负责抽牌、选牌阵或整段解读编排，和解读方法层（`case-tarot`）配合使用；需要确认某张牌的含义时，只读取对应条目。
+它不负责抽牌、选牌阵或整段解读编排，和解读方法层（`tarot-reading`）配合使用；需要确认某张牌的含义时，只读取对应条目。
 
 安装：
 
@@ -58,6 +58,6 @@ openclaw skills install ./skills/tarot-card-meanings --agent your-agent --as tar
 
 ## 许可证与来源
 
-- `case-tarot` 由作者根据自己的塔罗实践和约 800 个真实案例总结提炼；方法与来源见 `case-tarot/references/method-notes.md`。
+- `tarot-reading` 由作者根据自己的塔罗实践和约 800 个真实案例总结提炼；方法与来源见 `tarot-reading/references/method-notes.md`。
 - `tarot-card-meanings` 以韦特体系为主，按正逻辑整理 78 张牌的通用牌义与解读角度。
 - 塔罗牌义与解读属反思/娱乐性质，不构成医疗、法律、投资等专业建议。

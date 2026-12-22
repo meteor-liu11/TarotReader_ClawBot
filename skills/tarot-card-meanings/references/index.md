@@ -1,0 +1,83 @@
+# 单牌索引
+
+按真实 cardId 读取对应文件；仅有牌名时用此索引定位。
+
+- [0 愚者 · The Fool](cards/major-00.md) — major-00
+- [1 魔术师 · The Magician](cards/major-01.md) — major-01
+- [2 女祭司 · The High Priestess](cards/major-02.md) — major-02
+- [3 皇后 · The Empress](cards/major-03.md) — major-03
+- [4 皇帝 · The Emperor](cards/major-04.md) — major-04
+- [5 教皇 · The Hierophant](cards/major-05.md) — major-05
+- [6 恋人 · The Lovers](cards/major-06.md) — major-06
+- [7 战车 · The Chariot](cards/major-07.md) — major-07
+- [8 力量 · Strength](cards/major-08.md) — major-08
+- [9 隐者 · The Hermit](cards/major-09.md) — major-09
+- [10 命运之轮 · Wheel of Fortune](cards/major-10.md) — major-10
+- [11 正义 · Justice](cards/major-11.md) — major-11
+- [12 倒吊人 · The Hanged Man](cards/major-12.md) — major-12
+- [13 死神 · Death](cards/major-13.md) — major-13
+- [14 节制 · Temperance](cards/major-14.md) — major-14
+- [15 恶魔 · The Devil](cards/major-15.md) — major-15
+- [16 高塔 · The Tower](cards/major-16.md) — major-16
+- [17 星星 · The Star](cards/major-17.md) — major-17
+- [18 月亮 · The Moon](cards/major-18.md) — major-18
+- [19 太阳 · The Sun](cards/major-19.md) — major-19
+- [20 审判 · Judgement](cards/major-20.md) — major-20
+- [21 世界 · The World](cards/major-21.md) — major-21
+- [权杖Ace · Ace of Wands](cards/wands-01.md) — wands-01
+- [权杖二 · Two of Wands](cards/wands-02.md) — wands-02
+- [权杖三 · Three of Wands](cards/wands-03.md) — wands-03
+- [权杖四 · Four of Wands](cards/wands-04.md) — wands-04
+- [权杖五 · Five of Wands](cards/wands-05.md) — wands-05
+- [权杖六 · Six of Wands](cards/wands-06.md) — wands-06
+- [权杖七 · Seven of Wands](cards/wands-07.md) — wands-07
+- [权杖八 · Eight of Wands](cards/wands-08.md) — wands-08
+- [权杖九 · Nine of Wands](cards/wands-09.md) — wands-09
+- [权杖十 · Ten of Wands](cards/wands-10.md) — wands-10
+- [权杖侍从 · Page of Wands](cards/wands-11.md) — wands-11
+- [权杖骑士 · Knight of Wands](cards/wands-12.md) — wands-12
+- [权杖王后 · Queen of Wands](cards/wands-13.md) — wands-13
+- [权杖国王 · King of Wands](cards/wands-14.md) — wands-14
+- [圣杯Ace · Ace of Cups](cards/cups-01.md) — cups-01
+- [圣杯二 · Two of Cups](cards/cups-02.md) — cups-02
+- [圣杯三 · Three of Cups](cards/cups-03.md) — cups-03
+- [圣杯四 · Four of Cups](cards/cups-04.md) — cups-04
+- [圣杯五 · Five of Cups](cards/cups-05.md) — cups-05
+- [圣杯六 · Six of Cups](cards/cups-06.md) — cups-06
+- [圣杯七 · Seven of Cups](cards/cups-07.md) — cups-07
+- [圣杯八 · Eight of Cups](cards/cups-08.md) — cups-08
+- [圣杯九 · Nine of Cups](cards/cups-09.md) — cups-09
+- [圣杯十 · Ten of Cups](cards/cups-10.md) — cups-10
+- [圣杯侍从 · Page of Cups](cards/cups-11.md) — cups-11
+- [圣杯骑士 · Knight of Cups](cards/cups-12.md) — cups-12
+- [圣杯王后 · Queen of Cups](cards/cups-13.md) — cups-13
+- [圣杯国王 · King of Cups](cards/cups-14.md) — cups-14
+- [宝剑Ace · Ace of Swords](cards/swords-01.md) — swords-01
+- [宝剑二 · Two of Swords](cards/swords-02.md) — swords-02
+- [宝剑三 · Three of Swords](cards/swords-03.md) — swords-03
+- [宝剑四 · Four of Swords](cards/swords-04.md) — swords-04
+- [宝剑五 · Five of Swords](cards/swords-05.md) — swords-05
+- [宝剑六 · Six of Swords](cards/swords-06.md) — swords-06
+- [宝剑七 · Seven of Swords](cards/swords-07.md) — swords-07
+- [宝剑八 · Eight of Swords](cards/swords-08.md) — swords-08
+- [宝剑九 · Nine of Swords](cards/swords-09.md) — swords-09
+- [宝剑十 · Ten of Swords](cards/swords-10.md) — swords-10
+- [宝剑侍从 · Page of Swords](cards/swords-11.md) — swords-11
+- [宝剑骑士 · Knight of Swords](cards/swords-12.md) — swords-12
+- [宝剑王后 · Queen of Swords](cards/swords-13.md) — swords-13
+- [宝剑国王 · King of Swords](cards/swords-14.md) — swords-14
+- [星币Ace · Ace of Pentacles](cards/pents-01.md) — pents-01
+- [星币二 · Two of Pentacles](cards/pents-02.md) — pents-02
+- [星币三 · Three of Pentacles](cards/pents-03.md) — pents-03
+- [星币四 · Four of Pentacles](cards/pents-04.md) — pents-04
+- [星币五 · Five of Pentacles](cards/pents-05.md) — pents-05
+- [星币六 · Six of Pentacles](cards/pents-06.md) — pents-06
+- [星币七 · Seven of Pentacles](cards/pents-07.md) — pents-07
+- [星币八 · Eight of Pentacles](cards/pents-08.md) — pents-08
+- [星币九 · Nine of Pentacles](cards/pents-09.md) — pents-09
+- [星币十 · Ten of Pentacles](cards/pents-10.md) — pents-10
+- [星币侍从 · Page of Pentacles](cards/pents-11.md) — pents-11
+- [星币骑士 · Knight of Pentacles](cards/pents-12.md) — pents-12
+- [星币王后 · Queen of Pentacles](cards/pents-13.md) — pents-13
+- [星币国王 · King of Pentacles](cards/pents-14.md) — pents-14
+

@@ -1,0 +1,11 @@
+{
+  "name": "tarot-clawbot",
+  "version": "0.3.5",
+  "description": "口袋里的塔罗师·阿布：亲手洗牌、切牌、抽牌，使用统一解读契约与按需单牌参考解读。",
+  "extensions": {
+    "com.doubao": {
+      "displayName": { "zh": "口袋里的塔罗师·阿布" },
+      "displayDescription": { "zh": "告诉阿布想问的事，亲手抽牌后获得解读。" }
+    }
+  }
+}

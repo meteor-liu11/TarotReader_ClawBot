@@ -1,0 +1,4 @@
+interface:
+  display_name: "图像叙事塔罗解牌"
+  short_description: "用图像叙事和个案逻辑解读塔罗牌阵"
+  default_prompt: "使用 $tarot-reading 把这几张牌按图像叙事方法连成一个完整解读。"
