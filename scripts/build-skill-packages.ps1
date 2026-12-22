@@ -20,9 +20,12 @@ function Build-Package([string]$Name, [string[]]$Skills, [switch]$Plugin) {
         $_.FullName -notmatch '[\\/]\.openclaw[\\/]'
       }
     }
-    if ($Plugin) { $files += Get-Item -LiteralPath (Join-Path $root 'plugin.json') }
-    $files += Get-Item -LiteralPath (Join-Path $root 'skills/README.md')
-    $files += Get-Item -LiteralPath (Join-Path $root 'docs/SKILL-SYNC.md')
+    if ($Plugin) {
+      $files += Get-Item -LiteralPath (Join-Path $root 'plugin.json')
+    } else {
+      $files += Get-Item -LiteralPath (Join-Path $root 'skills/README.md')
+      $files += Get-Item -LiteralPath (Join-Path $root 'docs/SKILL-SYNC.md')
+    }
     foreach ($file in ($files | Sort-Object FullName -Unique)) {
       $entry = $file.FullName.Substring($root.Length + 1).Replace('\', '/')
       [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal) | Out-Null

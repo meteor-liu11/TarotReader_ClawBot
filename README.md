@@ -1,6 +1,6 @@
 # 口袋里的塔罗师·阿布
 
-本次更新：各端统一使用 `tarot-reading` 解读契约，并按实际抽到的牌读取 `tarot-card-meanings` 的单牌参考。下面的纯技能包和豆包插件包已包含全部 78 张参考文件；豆包插件版本为 **0.3.6**。更新位置、使用方式与打包命令见 [技能同步说明](docs/SKILL-SYNC.md)。
+本次更新：各端统一使用 `tarot-reading` 解读契约，并按实际抽到的牌读取 `tarot-card-meanings` 的单牌参考。下面的纯技能包和豆包插件包已包含全部 78 张参考文件；豆包插件版本为 **0.3.7**。更新位置、使用方式与打包命令见 [技能同步说明](docs/SKILL-SYNC.md)。
 
 一个住在你微信里的塔罗师：你说出想问的事，它发来一个专属抽牌链接；你亲手洗牌、切牌、抽牌，牌面揭开后，一段只属于你的解读会发回微信。
 
@@ -11,7 +11,7 @@
 | 你要做什么 | 下载这个 | 里面有什么 |
 | --- | --- | --- |
 | 在云电脑或本机跑完整抽牌页 + 后端 | 整个仓库 [main.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip) | `src/`、`public/`（含 `draw.js`、`play.js`、牌图）、`scripts/` |
-| 只给已有后端装豆包插件 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | `plugin.json` + `skills/tarot-agent/SKILL.md` + `cloud-start.sh`，**不含抽牌页** |
+| 只给已有后端装豆包插件 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | `plugin.json` + `skills/<技能名>/SKILL.md`，**不含抽牌页** |
 
 只下载插件包不会更新抽牌页。抽牌页、翻牌逻辑和后端代码都在仓库里；云电脑里要跑最新翻牌逻辑，必须把**仓库**更新到最新，而不是只换插件。
 
@@ -49,7 +49,7 @@ openclaw skills install .\skills\tarot-card-meanings --agent your-agent --as tar
 
 适合想用豆包工作自带模型、让它每次对话自动拉起本机抽牌服务的人。后端需要已经在本机（`127.0.0.1:8787`）或 Agent 能访问的地址运行。
 
-- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台创建「普通插件」项目后到「上传资源」上传（不要选「定制工作台」）；插件包根目录必须放 `plugin.json`，技能在 `skills/tarot-agent/SKILL.md`。
+- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台创建「普通插件」项目后到「上传资源」上传（不要选「定制工作台」）；插件包根目录必须放 `plugin.json`，技能在 `skills/<技能名>/SKILL.md`，包内不再放 `docs/` 或 `skills/README.md` 这类非技能目录。
 
 这个包只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
 
