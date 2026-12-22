@@ -28,16 +28,22 @@ function Build-Package([string]$Name, [string[]]$Skills, [switch]$Plugin) {
     }
     foreach ($file in ($files | Sort-Object FullName -Unique)) {
       $entry = $file.FullName.Substring($root.Length + 1).Replace('\', '/')
+      if ($Plugin -and $entry.StartsWith('skills/')) {
+        $entry = $entry.Substring('skills/'.Length)
+      }
       [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
   } finally { $zip.Dispose() }
   Move-Item -LiteralPath $temporary -Destination $target -Force
   $check = [IO.Compression.ZipFile]::OpenRead($target)
   try {
-    $cards = @($check.Entries | Where-Object { $_.FullName -match '^skills/tarot-card-meanings/references/cards/[^/]+\.md$' })
+    $skillPrefix = if ($Plugin) { '' } else { 'skills/' }
+    $cardsPattern = '^' + [regex]::Escape($skillPrefix) + 'tarot-card-meanings/references/cards/[^/]+\.md$'
+    $cards = @($check.Entries | Where-Object { $_.FullName -match $cardsPattern })
     if ($cards.Count -ne 78) { throw "Expected 78 cards in $Name; found $($cards.Count)" }
-    if (-not $check.GetEntry('skills/tarot-reading/references/reading-contract.md')) { throw "Missing contract: $Name" }
+    if (-not $check.GetEntry($skillPrefix + 'tarot-reading/references/reading-contract.md')) { throw "Missing contract: $Name" }
     if ($Plugin -and -not $check.GetEntry('plugin.json')) { throw "Missing plugin.json: $Name" }
+    if ($Plugin -and -not $check.GetEntry('tarot-agent/SKILL.md')) { throw "Missing root skill: $Name" }
   } finally { $check.Dispose() }
   Write-Host "$Name : 78 card references + shared reading contract"
 }
