@@ -139,6 +139,7 @@ $skillMethod = Join-Path $Root 'skills\tarot-reading'
 Run-OpenClaw @('skills','install',$skillMain,'--agent','tarot','--as','tarot-divination','--force')
 Run-OpenClaw @('skills','install',$skillMethod,'--agent','tarot','--as','tarot-reading','--force')
 Run-OpenClaw @('skills','install',(Join-Path $Root 'skills\tarot-card-meanings'),'--agent','tarot','--as','tarot-card-meanings','--force')
+Run-OpenClaw @('skills','install',(Join-Path $Root 'skills\tarot-spread-selection'),'--agent','tarot','--as','tarot-spread-selection','--force')
 
 # 5. Model API for readings
 Step '5' 'Configuring the reading model'

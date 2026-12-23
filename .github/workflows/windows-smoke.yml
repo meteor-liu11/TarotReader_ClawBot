@@ -95,11 +95,11 @@ jobs:
 
             $state = Join-Path $env:USERPROFILE '.openclaw'
             $hits = Get-ChildItem -LiteralPath $state -Recurse -Directory -ErrorAction SilentlyContinue |
-              Where-Object { $_.Name -in @('tarot-divination', 'case-tarot') } |
+              Where-Object { $_.Name -in @('tarot-divination', 'tarot-reading', 'tarot-card-meanings', 'tarot-spread-selection') } |
               Select-Object -ExpandProperty FullName
             Write-Host 'skill dirs:'
             $hits | ForEach-Object { Write-Host "  $_" }
-            if (($hits | Measure-Object).Count -lt 2) { throw 'expected both tarot skills under .openclaw' }
+            if (($hits | Measure-Object).Count -lt 4) { throw 'expected the four tarot skills under .openclaw' }
 
             Write-Host 'Windows setup smoke test PASSED'
           } finally {
