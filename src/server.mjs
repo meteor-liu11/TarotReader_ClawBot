@@ -21,9 +21,9 @@ import {
   isPeriodFortuneQuestion, detectFortunePeriod, resolvePeriodFortuneAngle, buildPeriodFortuneNeedCard,
   isAcceptance, isBareDivination, isSmallTalk, maybeDivinationPrompt,
   computeOrientations,
-  resolveSpread, buildCustomNeedCard, detectCustomSpreadIntent, extractCustomDirection, fallbackCustomSpread,
+  resolveSpread, buildCustomNeedCard, buildNeedCardFromSpread, detectCustomSpreadIntent, extractCustomDirection, fallbackCustomSpread,
 } from './tarot.mjs';
-import { renderTemplateReading, normalizeReadingOutput, buildPrompt, callLLM, splitReadingParts, buildSpreadPrompt, parseCustomSpread } from './reading.mjs';
+import { renderTemplateReading, normalizeReadingOutput, buildPrompt, callLLM, splitReadingParts, buildSpreadPrompt, parseCustomSpread, buildSpreadSelectionPrompt, parseSpreadSelection } from './reading.mjs';
 import { deliverToWechat, gatewayConfig, probeGateway, buildHookPayload } from './gateway.mjs';
 
 // 读取 demo/.env（Node 内置，不需要 dotenv）
@@ -196,6 +196,32 @@ async function designCustomSpread({ question, direction }) {
     }
   }
   return fallbackCustomSpread(direction);
+}
+
+/** 无显式方向且非周期运势时，先让 LLM 理解问题并选牌阵；失败则返回 null 走领域兜底。 */
+async function selectSpreadForQuestion({ question, clues }) {
+  if (!process.env.OPENAI_API_KEY) return null;
+  try {
+    const prompt = buildSpreadSelectionPrompt({ question, clues });
+    const text = await callLLM({
+      prompt,
+      model: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
+      apiKey: process.env.OPENAI_API_KEY,
+      baseUrl: process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+    });
+    const parsed = parseSpreadSelection(text);
+    if (!parsed) return null;
+    if (parsed.type === 'existing') {
+      return SPREADS_BY_ID.has(parsed.spreadId) ? parsed : null;
+    }
+    if (parsed.type === 'custom' && parsed.positions?.length) {
+      return parsed;
+    }
+    return null;
+  } catch (err) {
+    logEvent('spread.select_llm_failed', { error: err.message });
+    return null;
+  }
 }
 
 // ── 投递回微信（慢，放后台）──────────────────────────────
@@ -457,11 +483,23 @@ const server = http.createServer(async (req, res) => {
         customSpread = await designCustomSpread({ question, direction });
       }
 
-      const needCard = customSpread
-        ? buildCustomNeedCard({ question, customSpread })
-        : fortuneAngle
-          ? buildPeriodFortuneNeedCard(detectFortunePeriod(question), fortuneAngle)
-          : buildNeedCard({ text: question, domain, clues });
+      const llmSelection = !customSpread && !fortuneAngle
+        ? await selectSpreadForQuestion({ question, clues })
+        : null;
+
+      let needCard;
+      if (customSpread) {
+        needCard = buildCustomNeedCard({ question, customSpread });
+      } else if (fortuneAngle) {
+        needCard = buildPeriodFortuneNeedCard(detectFortunePeriod(question), fortuneAngle);
+      } else if (llmSelection?.type === 'existing') {
+        needCard = buildNeedCardFromSpread({ question, spread: SPREADS_BY_ID.get(llmSelection.spreadId) });
+      } else if (llmSelection?.type === 'custom') {
+        needCard = buildCustomNeedCard({ question, customSpread: llmSelection });
+      } else {
+        needCard = buildNeedCard({ text: question, domain, clues });
+      }
+
       const spreadId = needCard.spreadId ?? pickSpread(needCard.dimensions, needCard.domain);
       const spread = resolveSpread(spreadId, needCard);
 

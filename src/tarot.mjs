@@ -349,6 +349,16 @@ export function buildCustomNeedCard({ question, customSpread }) {
   };
 }
 
+/** 把已注册牌阵装进需求卡，供 LLM 选中的 existing 牌阵使用。 */
+export function buildNeedCardFromSpread({ question, spread }) {
+  return {
+    domain: spread?.name || '自定义',
+    clues: extractClues(question),
+    dimensions: (spread?.positions ?? []).map((p) => p.label),
+    spreadId: spread?.id,
+  };
+}
+
 function extractClues(text) {
   const clues = [];
   if (/异地|不在一个城市|两地/.test(text)) clues.push('异地');

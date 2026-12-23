@@ -30,7 +30,7 @@ openclaw skills install ./skills/tarot-divination --agent your-agent --as tarot-
 openclaw skills install ./skills/tarot-reading --agent your-agent --as tarot-reading --force
 ```
 
-微信使用时三个技能一起装：`tarot-divination` 管流程，`tarot-reading` 管解读方法，`tarot-card-meanings` 提供按需牌义。
+微信使用时四个技能一起装：`tarot-divination` 管流程，`tarot-reading` 管解读方法，`tarot-card-meanings` 提供按需牌义，`tarot-spread-selection` 管问题如何变成牌阵。
 
 ## 3. `tarot-agent` —— 豆包工作本地唤醒版
 
@@ -54,6 +54,18 @@ openclaw skills install ./skills/tarot-reading --agent your-agent --as tarot-rea
 
 ```powershell
 openclaw skills install ./skills/tarot-card-meanings --agent your-agent --as tarot-card-meanings --force
+```
+
+## 5. `tarot-spread-selection` —— 问题理解与牌阵选择
+
+负责：在建立抽牌会话前，根据用户问题和已知线索理解问题，优先选用已注册牌阵，都不贴合时按最小够用原则组合 1–6 位的自定义牌阵。后端会读取本 Skill 并注入当前注册牌阵目录；LLM 不可用或输出不合法时回退到领域默认牌阵。
+
+它不抽牌、不解读，也不决定正逆位。后端没有接牌阵选择服务时，单独安装它不会改变既有选牌阵行为。
+
+安装：
+
+```powershell
+openclaw skills install ./skills/tarot-spread-selection --agent your-agent --as tarot-spread-selection --force
 ```
 
 ## 许可证与来源

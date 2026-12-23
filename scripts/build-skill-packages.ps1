@@ -60,5 +60,5 @@ function Build-Package([string]$Name, [string[]]$Skills, [switch]$Plugin) {
     Write-Host "$Name : 78 card references + shared reading contract"
   }
 }
-Build-Package 'TarotReader-skills-only.zip' @('tarot-divination', 'tarot-reading', 'tarot-card-meanings', 'tarot-agent')
+Build-Package 'TarotReader-skills-only.zip' @('tarot-divination', 'tarot-reading', 'tarot-card-meanings', 'tarot-spread-selection', 'tarot-agent')
 Build-Package 'TarotReader-Doubao-agent.zip' @('tarot-agent', 'tarot-reading', 'tarot-card-meanings') -Plugin

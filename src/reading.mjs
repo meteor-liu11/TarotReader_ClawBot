@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { CARDS_BY_ID, SUITS } from './tarot-data.mjs';
+import { CARDS_BY_ID, SUITS, SPREADS } from './tarot-data.mjs';
 import { enrichDraw, resolveSpread } from './tarot.mjs';
 
 // ══════════════════════════════════════════════════════════
@@ -356,6 +356,66 @@ export function parseCustomSpread(text) {
       count: positions.length,
       positions,
     };
+  } catch {
+    return null;
+  }
+}
+
+/** 牌阵选择提示词：把选择规则和当前注册牌阵目录一起交给 LLM。 */
+export function buildSpreadSelectionPrompt({ question, clues = [] }) {
+  const rules = readFileSync(
+    new URL('../skills/tarot-spread-selection/SKILL.md', import.meta.url),
+    'utf8',
+  );
+  const catalog = SPREADS.map((s) => ({
+    id: s.id,
+    name: s.name,
+    desc: s.desc,
+    positions: s.positions.map((p) => p.label),
+  }));
+  return `${rules}
+
+【当前日期】${new Date().toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })}
+【用户问题】${question || '（未明确说明：停止，不生成牌阵）'}
+【已知线索】${clues?.length ? clues.join('、') : '无'}
+【已注册牌阵目录】
+${JSON.stringify(catalog)}
+
+只输出一个 JSON 对象，不要输出其他文字。`;
+}
+
+/** 把 LLM 返回的牌阵选择解析成可执行结果；解析失败返回 null。 */
+export function parseSpreadSelection(text) {
+  try {
+    const cleaned = String(text ?? '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) return null;
+    const obj = JSON.parse(cleaned.slice(start, end + 1));
+    if (!obj || typeof obj !== 'object') return null;
+
+    if (obj.type === 'existing' && typeof obj.spreadId === 'string' && obj.spreadId) {
+      return { type: 'existing', spreadId: obj.spreadId };
+    }
+
+    if (obj.type === 'custom' && Array.isArray(obj.positions) && obj.positions.length) {
+      const positions = obj.positions.slice(0, 6).map((p, i) => ({
+        key: String(p?.key || `c${i + 1}`),
+        label: String(p?.label || `位置 ${i + 1}`).trim(),
+      }));
+      return {
+        type: 'custom',
+        id: 'custom',
+        name: String(obj.name || '自定义牌阵'),
+        desc: String(obj.desc || '围绕你的问题的个性化牌阵'),
+        count: positions.length,
+        positions,
+        creditCost: 1,
+        premium: false,
+      };
+    }
+
+    return null;
   } catch {
     return null;
   }
