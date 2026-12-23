@@ -97,6 +97,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 
 你的 API Key、聊天内容都留在本机。塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。牌面是确定的，解读是开放的；现实永远比牌面更值得你认真对待。
 
+后端运行位置：豆包云电脑和 WorkBuddy 云端模式使用临时后端，任务或沙箱结束后即释放；WorkBuddy 本地桌面、Codex / Claude Code、微信 / OpenClaw 的后端跑在你自己的电脑上，抽牌记录和配置留在本机。
+
 ## 开源与许可
 
 MIT 许可，牌面使用公版 Rider-Waite 牌组。欢迎 star、提 issue、一起改进。
