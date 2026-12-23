@@ -10,11 +10,18 @@ _你亲手洗牌、切牌、抽牌；牌序、牌阵和正逆位由服务端决�
 
 说一句你想问的事，阿布发来一个专属抽牌链接；你打开链接，跟着手指洗牌、切牌、抽牌，选齐后牌面一起翻开，解读再回到对话窗口。
 
-![洗牌](demo-shuffle.gif)
-
-![切牌](demo-cut.gif)
-
-![翻牌](demo-reveal.gif)
+<table>
+  <tr>
+    <td><img src="demo-shuffle.gif" width="100%" alt="洗牌"></td>
+    <td><img src="demo-cut.gif" width="100%" alt="切牌"></td>
+    <td><img src="demo-reveal.gif" width="100%" alt="抽牌"></td>
+  </tr>
+  <tr>
+    <td align="center">洗牌</td>
+    <td align="center">切牌</td>
+    <td align="center">抽牌</td>
+  </tr>
+</table>
 
 ## 下载：按入口选
 
