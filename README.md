@@ -1,125 +1,99 @@
 # 口袋里的塔罗师·阿布
 
-本次更新：纯技能包继续包含 `tarot-reading` 解读契约和 78 张 `tarot-card-meanings` 单牌参考；豆包插件包按插件内业务技能结构打包为 `plugin.json` + `skills/tarot-agent/SKILL.md`。豆包插件版本为 **0.4.0**。更新位置、使用方式与打包命令见 [技能同步说明](docs/SKILL-SYNC.md)。
+**一个住在微信、豆包、WorkBuddy 和你自己 Agent 里的开源塔罗师。**
 
-一个住在你微信里的塔罗师：你说出想问的事，它发来一个专属抽牌链接；你亲手洗牌、切牌、抽牌，牌面揭开后，一段只属于你的解读会发回微信。
+_你亲手洗牌、切牌、抽牌；牌序、牌阵和正逆位由服务端决定，AI 只负责把牌讲给你听。_
 
-牌面由服务端真实决定，AI 只负责把牌讲给你听——不编牌、不换牌。
+> [快速开始](#快速开始) · [为什么做它](#为什么做它) · [核心特性](#核心特性) · [文档](#文档)
 
-## 下载前先分清两样东西
+## 一句话看懂
 
-| 你要做什么 | 下载这个 | 里面有什么 |
+说一句你想问的事，阿布发来一个专属抽牌链接；你打开链接，跟着手指洗牌、切牌、抽牌，选齐后牌面一起翻开，解读再回到对话窗口。
+
+![洗牌](demo-shuffle.gif)
+
+![切牌](demo-cut.gif)
+
+![翻牌](demo-reveal.gif)
+
+## 下载：按入口选
+
+| 你想在哪用 | 下载 / 安装 | 说明 |
 | --- | --- | --- |
-| 在云电脑或本机跑完整抽牌页 + 后端 | 整个仓库 [main.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip) | `src/`、`public/`（含 `draw.js`、`play.js`、牌图）、`scripts/` |
-| 只给已有后端装豆包插件 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | `plugin.json` + `skills/tarot-agent/SKILL.md`，**不含抽牌页、不含子目录引用库** |
+| 微信 | [下载整个仓库](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)，运行 `setup.ps1` | 一条命令装好 Node、OpenClaw，配置模型 API |
+| 豆包 | [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip) | 插件包，上传到「普通插件」项目 |
+| WorkBuddy | 在 WorkBuddy 技能商店搜索「口袋里的塔罗师·阿布」 | 已上架，免费使用 |
+| 自己的 Agent / Codex | [TarotReader-Codex-skills.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Codex-skills.zip) | 技能文件夹，放进 `~/.codex/skills/` 或你的 Agent 技能目录 |
 
-只下载插件包不会更新抽牌页。抽牌页、翻牌逻辑和后端代码都在仓库里；云电脑里要跑最新翻牌逻辑，必须把**仓库**更新到最新，而不是只换插件。
+## 快速开始
 
-## 三种使用方式，按需求选
-
-### 方式一：完整自托管，接真实微信
-
-适合想在自己的 Windows 电脑上跑完整链路的人，包括微信入口、Gateway、抽牌服务和解读回传。
-
-下载整个仓库：[Download ZIP](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)
-
-开始：
+### 在微信里用（一条命令）
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-接微信后双击 `start-clawbot.bat`，不带参数时默认启动本地模式；需要手机打开抽牌链接时再传入你自己的 GitHub Pages 地址。
+脚本会自动检查并安装 Node.js 和 OpenClaw，然后引导你填写模型和 API Key；配置完双击 `start-clawbot.bat`，就能在微信里找阿布抽牌。只想先体验流程，可以加 `-TemplateOnly` 用内置离线模板跑。详细步骤见 [GUIDE.md](GUIDE.md)。
 
-### 方式二：只要塔罗技能，装进自己的 Agent
+### 在豆包里用
 
-适合已经用 OpenClaw、有自己的 Agent 和模型，只想拿走对话规则和解读方法的人。
+下载 `TarotReader-Doubao-agent.zip`，在豆包 / 飞书开放平台创建「普通插件」项目，到「上传资源」上传这个 ZIP，发布后在豆包工作里启用。对豆包说「帮我抽个今日运势」即可。
 
-下载已经打好的技能包：[TarotReader-skills-only.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-skills-only.zip)
+### 在 WorkBuddy 里用
 
-安装：
+打开 WorkBuddy 技能商店，搜索「口袋里的塔罗师·阿布」，免费安装并按提示启用。
 
-```powershell
-openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\tarot-reading --agent your-agent --as tarot-reading --force
-openclaw skills install .\skills\tarot-card-meanings --agent your-agent --as tarot-card-meanings --force
-```
+### 装进自己的 Agent / Codex
 
-### 方式三：豆包工作插件包
+下载 `TarotReader-Codex-skills.zip`，解压把技能文件夹放进 Codex 的技能目录（`~/.codex/skills/`，或你自己的 Agent 技能目录）。技能会带来阿布的对话流程和解读方法；真实抽牌需要本仓库的后端在运行。详见 [skills/README.md](skills/README.md)。
 
-适合想用豆包工作自带模型、让它每次对话自动拉起本机抽牌服务的人。后端需要已经在本机（`127.0.0.1:8787`）或 Agent 能访问的地址运行。
+## 三步完成一次占卜
 
-- 豆包工作：下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)，在豆包/飞书开放平台创建「普通插件」项目后到「上传资源」上传（不要选「定制工作台」）；插件包根目录直接放 `plugin.json`，业务技能放在 `skills/tarot-agent/SKILL.md`。为降低校验风险，豆包包不再携带嵌套 `references/` 或 `scripts/` 目录。
-
-这个包只含技能规则，不含牌图和后端程序。后端要从零自建，请回到方式一下载整个仓库。详细步骤见 [GUIDE.md](GUIDE.md)。
-
-如果你用的是豆包的云电脑：它是临时沙箱，没有常驻公网后端，每次新会话都要重新执行 `bash scripts/cloud-start.sh` 拉起后端（技能也会先尝试自动拉起）。脚本会自动开一条 localhost.run 隧道，让抽牌链接能在手机上打开；隧道失败时看 `.work/tunnel.log`。抽完牌后需要回一句「抽好了」，Agent 才会读取牌面并解读——聊天平台不会在后台主动给你推消息。
-
-## 三步，完成一次占卜
-
-1. 在微信里说一句「帮我抽个十二月运势」，或者说你心里真正想问的事。
+1. 在微信 / 豆包 / WorkBuddy 里说一句「帮我抽个十二月运势」，或者说你真正想问的事。
 2. 点开它发来的链接，跟着手指把牌洗开、切好、抽出来。
-3. 选齐后牌面一起揭开，解读自动发回微信，你直接回对话看。
+3. 选齐后牌面一起揭开，解读自动发回对话窗口。
 
-<!-- 演示动图占位：把录制好的 docs/demo.gif 放到这里
-![塔罗 ClawBot 演示](docs/demo.gif)
-建议录一段 10 秒：微信发问 → 点链接 → 洗牌切牌 → 选牌翻面 → 解读回微信 -->
+## 为什么做它
 
-## 它为什么像一次真实的占卜
+大多数「AI 算塔罗」只是点一下随机蹦一张牌，没有洗牌、切牌的过程，也说不清牌是不是模型临时编的。阿布想把占卜还原成一次真实的抽牌：牌由服务端真实决定，过程你亲自参与，结果可以复核；AI 只负责把牌讲给你听。
 
-- **洗牌跟着手指走**：不是点一下随机生成，牌堆会顺着你的拖动散开、打转，洗得越久，结果越不一样。
-- **切牌有分量**：拖动杠杆决定切多少张，切下去的厚度、角度都进入这次牌序。
-- **抽牌可以反悔**：轻触先预选，确认后才落位，也能撤回重选；所有牌背朝上，选齐才一起揭开。
-- **你的手势真的影响结果**：洗牌时长、切牌位置、点选顺序都会被折进随机种子并落库。结果可复现、可审计，但 AI 全程碰不到牌堆。
+## 核心特性
 
-## 它会听你问什么
+### 先听懂问题，再定牌阵
 
-它不只会机械发链接。先判断你是在明确占卜、单纯倾诉，还是想问一个还没确定的结果；需要时会像真人塔罗师一样，先问清关系、进展和你在意什么，再给你挑牌阵。
+它不只会机械发链接。先理解你问的是感情、事业、选择还是运势，再从已注册的牌阵里挑；都不贴合时，会按「最少够用」的原则把问题拆成 1–6 个观察角度，组合成一个专属牌阵。你也可以说「从事业和感情两个角度看这件事」，让它现排一个。
 
-能看懂的话题和牌阵包括：
+### 真实抽牌，可审计
 
-- 感情、桃花、复合、选择、自我探索
-- 事业、财运、日常指引
-- 单张指引、三牌时间流、四维关系、五维事业
-- 马蹄形牌阵、凯尔特十字
-- 月运势、周运势、年运势，可按时间线或生活领域拆开看
-- 你也可以说「从事业和感情两个角度看这件事」，让它给你排一个专属牌阵
+完整 78 张牌，牌阵、牌位、正逆位都由服务端决定并落库；洗牌时长、切牌份量、点选顺序会折进随机种子，同一局可以复核。每次链接是一次性 token，10 分钟过期。
 
-## 真实、可审计、不编牌
+### 抽牌有仪式感
 
-- 完整 78 张塔罗牌库，牌阵位置、正逆位都由服务端决定并保存。
-- 抽牌种子来自安全随机源，洗牌手势一起落库，同一局可以复核。
-- 每次链接都是一次性 token，10 分钟过期，用完即失效。
-- 你的 API Key、聊天内容都留在本机，不进入仓库。
+洗牌跟手散开、切牌有杠杆分量、抽牌可预选可撤回；所有牌背朝上，选齐才一起翻开。
 
-## 自带模型，按需付费
+### 解读直接，不绕弯子
 
-不绑定任何厂商。配置一个 OpenAI 兼容接口就能用，DeepSeek、OpenAI 或其它支持 `/v1/chat/completions` 的服务都可以。
+作者自己会塔罗，把抽牌、读牌的习惯，加上整理的 800 份真实塔罗回答，写成一套图像优先、直接不绕弯子的解读方法；78 张牌义按需读取，不把整本牌义塞进提示词。
 
-没有 API Key 也能跑：内置离线解读模板，先体验完整流程，再决定接哪个模型。
+### 不锁模型，零依赖
 
-## 开源与自托管
+任意 OpenAI 兼容接口都能接（DeepSeek、OpenAI 等）；没有 Key 也能用内置离线模板先跑通流程。后端只用 Node 内置模块，不需要 npm install。
 
-这是开源项目，你可以自己跑一个。Windows 用户一条命令启动本地演示：
+## 文档
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -TemplateOnly
-```
-
-然后打开 http://127.0.0.1:8787/ 体验完整抽牌闭环。要接真实微信，安装微信插件并配置自己的模型即可，详见 [SETUP.md](SETUP.md)。
-
-只想把塔罗技能放进自己的 OpenClaw Agent，不装后端：
-
-```powershell
-openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\tarot-reading --agent your-agent --as tarot-reading --force
-openclaw skills install .\skills\tarot-card-meanings --agent your-agent --as tarot-card-meanings --force
-```
-
-详见 [skills/README.md](skills/README.md)。
-
-第三种玩法是给豆包工作装插件：每次对话它会自己唤醒本机抽牌服务、创建链接、取回真实牌面，用平台自带模型解读，不需要配置 API Key。下载 `TarotReader-Doubao-agent.zip`，对话规则见 `skills/tarot-agent/SKILL.md`。
+- [GUIDE.md](GUIDE.md)：第一次使用的说明书
+- [SETUP.md](SETUP.md)：微信自托管详细配置
+- [skills/README.md](skills/README.md)：技能与解读方法说明
+- [docs/SKILL-SYNC.md](docs/SKILL-SYNC.md)：技能包同步与更新说明
 
 ## 隐私与边界
 
-塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。牌面是确定的，解读是开放的；现实永远比牌面更值得你认真对待。
+你的 API Key、聊天内容都留在本机。塔罗解读属于反思与娱乐，不构成医疗、法律、投资等专业建议。牌面是确定的，解读是开放的；现实永远比牌面更值得你认真对待。
+
+## 开源与许可
+
+MIT 许可，牌面使用公版 Rider-Waite 牌组。欢迎 star、提 issue、一起改进。
+
+## 更新记录
+
+- 豆包插件 0.4.0：插件内业务技能按 `plugin.json` + `skills/tarot-agent/SKILL.md` 结构打包；新增「问题理解与牌阵选择」技能。详见 [技能同步说明](docs/SKILL-SYNC.md)。

@@ -1,82 +1,58 @@
-# 三种使用方式指南
+# 第一次使用指南：口袋里的塔罗师·阿布
 
-这个仓库按三种方式使用。先看你要哪一种，再下载对应的内容。
+阿布有四个入口，第一次用先选一个。想完整体验「问问题 → 抽牌 → 解读」，推荐从微信开始；只想快速试试，直接去 WorkBuddy 免费装。
 
-## 方式一：完整自托管（微信 ClawBot 链路）
+| 入口 | 适合谁 | 难度 |
+| --- | --- | --- |
+| 微信 | 想跑完整链路，能配置模型 | 一条命令 |
+| 豆包 | 用豆包工作，不想配 API Key | 上传插件 |
+| WorkBuddy | 想免费快速上手 | 商店安装 |
+| 自己的 Agent / Codex | 已有 Agent，只想要技能 | 放文件夹 |
 
-**适合谁**：想在 Windows 上自己跑微信机器人，愿意配置微信插件和模型。
+## 入口一：微信（一条命令）
 
-**下载内容**：整个仓库。
-
-下载地址：[Download ZIP](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)
-
-**使用步骤**：
-
-1. 解压 ZIP，进入解压出来的项目根目录。
-2. 打开 PowerShell，运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`。
-3. 按提示装 Node、OpenClaw，并填你的模型 API（也可以 `-TemplateOnly` 先离线体验）。
-4. 本地体验打开 http://127.0.0.1:8787/ 。
-5. 接真实微信：安装微信插件、扫码登录、给 `tarot` Agent 配模型。
-6. 日常启动：双击 `start-clawbot.bat`。不带参数是本地模式；手机要开抽牌链接时带 `-PagesBaseUrl`。
-
-## 方式二：只下载塔罗技能
-
-**适合谁**：已经有 OpenClaw，已经有自己的 Agent 和模型，只要塔罗的对话规则和解读方法。
-
-**下载内容**：两个技能目录。
-
-下载已经打好的技能包 `dist/TarotReader-skills-only.zip`，解压后按下面的命令安装。
-
-**安装**：
+1. 下载整个仓库并解压：[Download ZIP](https://github.com/meteor-liu11/TarotReader_ClawBot/archive/refs/heads/main.zip)。
+2. 在解压出的项目根目录打开 PowerShell，运行：
 
 ```powershell
-openclaw skills install .\skills\tarot-divination --agent your-agent --as tarot-divination --force
-openclaw skills install .\skills\tarot-reading --agent your-agent --as tarot-reading --force
-openclaw skills install .\skills\tarot-card-meanings --agent your-agent --as tarot-card-meanings --force
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-说明：只装技能不会获得真实抽牌能力；真实牌面仍需本仓库后端或你自己的抽牌服务。
+脚本会自动检查并安装 Node.js 和 OpenClaw，然后引导你填写模型和 API Key；没有 Key 时也可以用 `-TemplateOnly` 先跑内置离线模板。
 
-## 方式三：豆包工作插件包
+3. 配置完成后双击 `start-clawbot.bat` 启动。
+4. 在微信里找到阿布，说一句想问的事，它就会发来抽牌链接。
 
-**适合谁**：想用豆包工作自带模型，不单独配 OpenAI 兼容 API，让 Agent 每次对话自动唤醒本机抽牌服务。
+手机打不开抽牌链接时，按 [SETUP.md](SETUP.md) 里的 `-PagesBaseUrl` 说明配置你的 GitHub Pages 地址。
 
-**前提**：后端已经在本机（默认 `127.0.0.1:8787`）或 Agent 能访问的地址运行；Agent 所在环境能执行本地命令。**不需要安装 OpenClaw**。
+## 入口二：豆包（上传插件）
 
-插件包结构：根目录 `plugin.json` + `skills/tarot-agent/SKILL.md`。
+1. 下载 [TarotReader-Doubao-agent.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Doubao-agent.zip)。
+2. 到豆包 / 飞书开放平台创建项目，类型选「普通插件」（Skill / MCP），不要选「定制工作台」或「应用插件」。
+3. 在「上传资源」上传这个 ZIP。插件根目录必须直接放 `plugin.json`，业务技能放在 `skills/tarot-agent/SKILL.md`。
+4. 发布后在豆包工作里启用，对豆包说「帮我抽个今日运势」。
 
-### 豆包工作
+如果报 `ZIP does not declare a workbench`，说明项目类型选成了「定制工作台」，换一个「普通插件」项目重传即可。
 
-**下载**：`dist/TarotReader-Doubao-agent.zip`（根目录放 `plugin.json`，含 `skills/tarot-agent/SKILL.md`）。
+## 入口三：WorkBuddy（技能商店，免费）
 
-**上传**：进入豆包/飞书开放平台创建项目时，类型必须选「普通插件」（Skill/MCP），**不要选「定制工作台」或「应用插件」**。创建后到「上传资源」上传这个 ZIP。校验规则是插件根目录必须直接放 `plugin.json`，`SKILL.md` 放在 `skills/<技能名>/` 下。如果报 `ZIP does not declare a workbench`，说明项目类型选成了「定制工作台」，换一个「普通插件」项目重传即可。
+1. 打开 WorkBuddy 的技能商店。
+2. 搜索「口袋里的塔罗师·阿布」。
+3. 免费安装并按提示启用，然后直接和它对话。
 
-**使用**：上传并发布后，在豆包工作里启用该插件；执行环境选「本地电脑」，对豆包说「帮我抽个今日运势」。如果后端不在本机，先设置 `TAROT_BACKEND_URL` 指向可用地址。
+## 入口四：自己的 Agent / Codex（装技能）
 
-### 云电脑（临时体验）
+1. 下载 [TarotReader-Codex-skills.zip](https://github.com/meteor-liu11/TarotReader_ClawBot/raw/main/dist/TarotReader-Codex-skills.zip)。
+2. 解压，把技能文件夹放进 Codex 的技能目录（`~/.codex/skills/`），或你自己的 Agent 技能目录。
+3. 装好后，Agent 会获得阿布的对话流程、牌阵选择和解读方法：需要解读时调用 `tarot-reading`，查单牌时用 `tarot-card-meanings`，定牌阵时用 `tarot-spread-selection`。
 
-豆包云电脑是一个临时 Debian 沙箱。想在里面跑一次看效果：
+注意：技能包本身不含后端。真实抽牌（拿到专属链接、落库、回传牌面）需要本仓库的后端在运行；只装技能时，适合用它来解牌、学牌义或跑对话流程。
 
-1. 下载整个仓库，把项目上传到云电脑并解压。
-2. 运行 `bash scripts/cloud-start.sh`。脚本会自动装 Node、绑定 `0.0.0.0:8787`、开一条 localhost.run 隧道、启动后端，并打印手机可打开的地址。
-3. 用手机打开脚本打印的 `<公网地址>/health`。
+## 常见问题
 
-能打开说明沙箱把 8787 暴露到了公网，抽牌链接也能在手机上打开；打不开说明沙箱没有公网入站端口，需要加隧道或把后端放到固定公网机器上。豆包和它在同一台云电脑时用 `http://127.0.0.1:8787` 即可。注意沙箱回收后需要重新上传、重新运行。
+- **打开抽牌链接提示缺少会话编号**：抽牌页必须先由阿布创建会话才会生成链接，不要直接打开仓库里的静态页面。
+- **豆包上传报 `ZIP does not declare a workbench`**：项目类型选成了「定制工作台」，换「普通插件」重传。
+- **手机打不开抽牌链接**：后端默认只监听本机，需要按 [SETUP.md](SETUP.md) 配置公网地址（GitHub Pages 或隧道）。
+- **抽完牌没有收到解读**：回到对话窗口说一声「抽好了」，Agent 才会读取牌面并解读。
 
-**通用测试流程**：
-
-1. 对 Agent 说「帮我抽个今日运势」。
-2. 它先确认后端可用（本机 `127.0.0.1:8787` 或 `TAROT_BACKEND_URL`）。
-3. 然后调用 `POST http://127.0.0.1:8787/api/agent/inbound`，请求体类似：
-
-```json
-{"text":"帮我抽个今日运势","peerId":"local-user","channel":"doubao"}
-```
-
-4. Agent 把返回的 `reply` 和 `link` 发给你。
-5. 在浏览器打开链接，完成洗牌、切牌、选牌、翻牌。
-6. 回来说「抽好了」，Agent 调用 `GET http://127.0.0.1:8787/api/draw/<sessionToken>` 拿到真实牌面并解读。
-
-**预期结果**：Agent 不发链接时，先看它是否真的连到了本机后端；如果它把命令发到云端沙箱而不是本机，会连不上 `127.0.0.1`，这时要切换回「本地电脑」执行。
-
-**卸载**：豆包在开放平台停用/删除插件即可。后端本身由你部署，删除后端目录即可。
+更细的部署和排障说明见 [SETUP.md](SETUP.md) 和 [docs/SKILL-SYNC.md](docs/SKILL-SYNC.md)。
